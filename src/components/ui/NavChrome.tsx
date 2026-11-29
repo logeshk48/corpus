@@ -9,12 +9,12 @@ import { useEffect, useState } from 'react';
 // iOS-style navigation for every pushed screen:
 // a fixed bar (glass back button · compact title · actions) over a large title that scrolls away.
 // Works with any scroller: spread `scrollProps` on it, render `bar` after it and `title` at the top of its content.
-export type ChromeOptions = { title: string; subtitle?: string; right?: ReactNode; onBack?: () => void };
+export type ChromeOptions = { title: string; subtitle?: string; right?: ReactNode; onBack?: () => void; ink?: string };
 
 const BAR = 52;
 const blur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px) saturate(180%)' } as object) : null;
 
-export function useNavChrome({ title, subtitle, right, onBack }: ChromeOptions) {
+export function useNavChrome({ title, subtitle, right, onBack, ink }: ChromeOptions) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -40,12 +40,12 @@ export function useNavChrome({ title, subtitle, right, onBack }: ChromeOptions) 
     );
     const titleBlock = (
       <View style={s.titleBlock}>
-        <Text style={s.large} accessibilityRole="header">{title}</Text>
-        {!!subtitle && <Text style={s.sub}>{subtitle}</Text>}
+        <Text style={[s.large, ink ? { color: ink } : null]} accessibilityRole="header">{title}</Text>
+        {!!subtitle && <Text style={[s.sub, ink ? { color: ink, opacity: 0.75 } : null]}>{subtitle}</Text>}
       </View>
     );
     return { scrollProps, bar, title: titleBlock, padTop: insets.top + BAR, padBottom: insets.bottom + 48, scrollY };
-  }, [scrollY, insets.top, insets.bottom, title, subtitle, right, goBack, solid]);
+  }, [scrollY, insets.top, insets.bottom, title, subtitle, right, goBack, solid, ink]);
 }
 
 const s = StyleSheet.create({

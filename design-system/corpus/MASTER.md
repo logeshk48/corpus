@@ -506,3 +506,17 @@ The first try (a put-in vs grew bar with a key) was the generic dashboard look a
 - Hero: a talking headline with one soft serif line, in three states: "All paid / for November." with "₹4,490 across 2 bills"; "₹1,200 / still to pay." with "₹x of ₹y paid so far"; "Nothing due / this month." The month rail and the usual month and year strip stay.
 - The loan notice is now a yellow sticky note with tape ("Worth a look / ₹36,046 still owed / interest still ahead, paying a little early cuts that") and a dark button that opens the loan ("See how with EMI").
 - Bill rows: the category icon is replaced by a date stub for the next payment (day and month) with a dashed tear line, like the tickets on Today. The stub is green when paid this month, amber when the row's status is a warning, red when late, grey with a pause sign when paused, neutral otherwise.
+
+## Reference picks (29 Nov) and Jars tiles
+
+From the three reference shots the user shared, kept: bright pastel tiles on the dark background with dark ink (like the lilac and yellow tiles), a status pill at the top of a tile, rows of rounded pips for progress, an illustration peeking in from a tile's corner, a name with a small chevron, a week strip of day capsules, and an avatar sitting in a notch cut into a card. Left out: 3D renders, ALL CAPS labels, glows, the light theme.
+
+- New token `PastelBright`: the light pastel set, used for tiles that stay bright paper in dark mode too.
+- Jar tiles: bright paper in the jar's colour (the six jar colours map to butter, mint, sky, lilac, peach, rose). A status pill at the top ("62%", "Goal reached", "Growing", "No goal"), the name with a chevron (wraps to two lines), ten pips for progress right under the name at full width, and the amount large at the bottom with "of ₹63K" under it. Jarvy peeks in from the bottom-right corner, filled to the goal level: asleep when the jar is empty, calm while saving, happy when the goal is reached. The + button is a dark circle in the tile's ink colour.
+
+## Background: paper band instead of glow (29 Nov)
+
+- Pushed screens (Screen component) no longer have the two drifting lights (Aura). Instead a flat band of bright pastel paper sits behind the large title, in the screen's colour family (picked from the tone's hue: rose, peach, butter, mint, sky, lilac; greys get lilac). It has 40px rounded bottom corners and scrolls away with the page; the first card overlaps its bottom edge, so cards sit on the colour like the references.
+- The title and subtitle on the band use the paper's dark ink (new `ink` option on the nav chrome).
+- The screen's icon sits in the band's bottom-right corner, 168px, tilted -14deg, at 30% in the paper's icon colour, like a big sticker (Bills: receipt, Jars: flask, Subscriptions: radio, Challenges: trophy and so on). Screens can pass their own `icon`.
+- The four tabs (Today, Insights, Add, Invest) still use Aura for now.

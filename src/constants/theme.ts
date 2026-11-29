@@ -121,6 +121,8 @@ const PASTEL_DARK: typeof PASTEL_LIGHT = {
   rose: { bg: '#3A1824', fg: '#FFCCDA', icon: '#FF7FA3' },
 };
 export const Pastel = isDark ? PASTEL_DARK : PASTEL_LIGHT;
+// Bright pastel tiles that stay light in dark mode too (jar tiles, sticky notes): light paper, dark ink
+export const PastelBright = PASTEL_LIGHT;
 export type PastelName = keyof typeof PASTEL_LIGHT;
 
 // A sticky note (For you tips): the same yellow paper in both themes, with its own ink
