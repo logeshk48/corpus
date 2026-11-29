@@ -500,3 +500,9 @@ The first try (a put-in vs grew bar with a key) was the generic dashboard look a
 - Profile becomes a lilac member card: "Corpus member" label, Jarvy tilted in the corner (happy when you have a logging streak), your name large with a small pencil, email under it, a dashed tear line with notches like the bill tickets, then three facts: member since (from the account's creation date), entries logged (says "entries, past year" once the account is older than a year, since it counts the last 12 months), and the logging streak ("Start today" at zero). Tapping the card still opens the name editor.
 - Footer: a dashed "Private by design" stamp: no bank logins, no ads or trackers, receipts and bank SMS read on the phone, then the version.
 - The settings rows themselves are unchanged.
+
+## Bills pass (29 Nov)
+
+- Hero: a talking headline with one soft serif line, in three states: "All paid / for November." with "₹4,490 across 2 bills"; "₹1,200 / still to pay." with "₹x of ₹y paid so far"; "Nothing due / this month." The month rail and the usual month and year strip stay.
+- The loan notice is now a yellow sticky note with tape ("Worth a look / ₹36,046 still owed / interest still ahead, paying a little early cuts that") and a dark button that opens the loan ("See how with EMI").
+- Bill rows: the category icon is replaced by a date stub for the next payment (day and month) with a dashed tear line, like the tickets on Today. The stub is green when paid this month, amber when the row's status is a warning, red when late, grey with a pause sign when paused, neutral otherwise.

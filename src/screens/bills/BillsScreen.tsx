@@ -97,6 +97,7 @@ export default function BillsScreen() {
     .filter((b) => b.loan && !isFinished(b))
     .map((b) => loanStatus(b.loan!, isPaidThisMonth(b) && !isSkippedThisMonth(b)))
     .filter((st) => !st.finished);
+  const loanBills = bills.filter((b) => b.loan && !isFinished(b));
   const totalOwed = loans.reduce((s, st) => s + st.outstanding, 0);
   const interestAhead = loans.reduce((s, st) => s + st.interestRemaining, 0);
 
@@ -218,10 +219,16 @@ export default function BillsScreen() {
           <>
             <View style={styles.hero}>
               <Shine />
-              <Text style={styles.label}>Paid in {monthName}</Text>
-              <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(paidV))}</Text>
+              <Text style={styles.label}>{monthName} bills</Text>
+              {dueTotal === 0 ? (
+                <><Text style={styles.big}>Nothing due</Text><Text style={styles.soft}>this month.</Text></>
+              ) : unpaid > 0 ? (
+                <><Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(dueTotal - paidV))}</Text><Text style={styles.soft}>still to pay.</Text></>
+              ) : (
+                <><Text style={styles.big}>All paid</Text><Text style={styles.soft}>for {monthName}.</Text></>
+              )}
               <Text style={styles.sub}>
-                {dueTotal === 0 ? 'Nothing due this month' : unpaid > 0 ? `of ${formatINR(dueTotal)}. ${formatINR(unpaid)} still to pay` : `All ${formatINR(dueTotal)} paid for this month`}
+                {dueTotal === 0 ? 'Your bills come back next month.' : unpaid > 0 ? `${formatINR(paidAmount)} of ${formatINR(dueTotal)} paid so far` : `${formatINR(dueTotal)} across ${rail.length} bill${rail.length === 1 ? '' : 's'}`}
               </Text>
 
               {rail.length > 0 && (
@@ -297,14 +304,17 @@ export default function BillsScreen() {
               </View>
             )}
 
-            {loans.length > 0 && (
-              <View style={styles.card}>
-                <View style={styles.notice}>
-                  <IconChip icon="document-text" color={Chip.orange} />
-                  <Text style={styles.noticeText}>
-                    You owe <Text style={styles.strong}>{formatINR(Math.round(totalOwed))}</Text> across {loans.length} loan{loans.length === 1 ? '' : 's'}, with {formatINR(Math.round(interestAhead))} of interest still ahead. Open a loan to see how paying early cuts it.
-                  </Text>
-                </View>
+            {loans.length > 0 && loanBills[0] && (
+              <View style={styles.sticky}>
+                <View style={styles.tape} pointerEvents="none" />
+                <Text style={styles.noteLabel}>Worth a look</Text>
+                <Text style={styles.noteTitle}>{formatINR(Math.round(totalOwed))} still owed</Text>
+                <Text style={styles.noteText}>
+                  Across {loans.length} loan{loans.length === 1 ? '' : 's'}, with {formatINR(Math.round(interestAhead))} of interest still ahead. Paying a little early cuts that.
+                </Text>
+                <Tap onPress={() => openBill(loanBills[0])} scaleTo={0.96} style={styles.noteBtn} accessibilityRole="button">
+                  <Text style={styles.noteBtnText}>{loans.length === 1 ? `See how with ${loanBills[0].name}` : 'See how'}</Text>
+                </Tap>
               </View>
             )}
 

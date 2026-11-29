@@ -1,4 +1,4 @@
-import { Corpus, Font, Pastel, tabular, Type } from '@/constants/theme';
+import { Corpus, Font, Note, Pastel, tabular, Type } from '@/constants/theme';
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
@@ -6,6 +6,14 @@ export const styles = StyleSheet.create({
   hero: { overflow: 'hidden', backgroundColor: Corpus.card, borderRadius: 28, padding: 18, gap: 4 },
   label: { fontSize: Type.body, color: Corpus.textMuted },
   big: { fontSize: Type.hero, fontFamily: Font.displayBold, color: Corpus.text, letterSpacing: -1, ...tabular },
+  soft: { fontSize: Type.h1, fontFamily: Font.serif, color: Corpus.text, marginTop: -6, marginBottom: 2 },
+  sticky: { backgroundColor: Note.bg, borderRadius: 22, padding: 18, paddingTop: 20, gap: 4, transform: [{ rotate: '-1deg' }] },
+  tape: { position: 'absolute', top: -6, alignSelf: 'center', width: 72, height: 16, borderRadius: 3, backgroundColor: Note.tape, transform: [{ rotate: '-3deg' }] },
+  noteLabel: { fontSize: Type.small, fontFamily: Font.display, color: Note.label },
+  noteTitle: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Note.ink, ...tabular },
+  noteText: { fontSize: Type.body, lineHeight: 19, color: Note.sub },
+  noteBtn: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: Note.ink },
+  noteBtnText: { fontSize: Type.body, fontFamily: Font.display, color: Note.bg },
   sub: { fontSize: Type.bodyLg, color: Corpus.textMuted, ...tabular },
   railWrap: { marginTop: 14, gap: 6 },
   rail: { height: 26, justifyContent: 'center', marginHorizontal: 10 },
