@@ -494,3 +494,9 @@ The first try (a put-in vs grew bar with a key) was the generic dashboard look a
 - The holding sticker now shows the real logo when there is one: the icon sits on a white round badge with a ring in the asset type's colour, tilted like the initials sticker. If there is no match, or the image fails, the initials sticker shows instead.
 - Matching (src/utils/logos.ts): mutual funds and NPS by fund house words in the name (about 45 houses); ETFs by symbol (anything ending in BEES is Nippon India, SETF is SBI, and so on); about 150 bigger NSE companies by symbol; the top coins by CoinGecko id; FDs by bank name; EPF to the EPFO. PPF and small companies keep their initials.
 - Privacy: in the app the icon comes through our own /api/logo function on Vercel (api/logo.js), which asks Google's favicon service and caches the result for 30 days. Only a website name goes to the server, never the user's data, and no outside service sees which holdings a person has. While developing on localhost the icon loads from Google directly, because the function only exists once deployed.
+
+## Settings pass (29 Nov)
+
+- Profile becomes a lilac member card: "Corpus member" label, Jarvy tilted in the corner (happy when you have a logging streak), your name large with a small pencil, email under it, a dashed tear line with notches like the bill tickets, then three facts: member since (from the account's creation date), entries logged (says "entries, past year" once the account is older than a year, since it counts the last 12 months), and the logging streak ("Start today" at zero). Tapping the card still opens the name editor.
+- Footer: a dashed "Private by design" stamp: no bank logins, no ads or trackers, receipts and bank SMS read on the phone, then the version.
+- The settings rows themselves are unchanged.

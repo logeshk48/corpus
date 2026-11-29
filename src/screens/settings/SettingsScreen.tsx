@@ -1,8 +1,11 @@
-import { Group, GroupRow, Screen, Segmented, SwitchKnob } from '@/components/ui';
+import Jarvy from '@/components/fx/Jarvy';
+import { Group, GroupRow, Screen, Segmented, SwitchKnob, Tap } from '@/components/ui';
 import { TAB_BAR_SPACE } from '@/components/GlassTabBar';
-import { Chip, Corpus, Font, Radius, Space, themeChoice, Type } from '@/constants/theme';
+import { Chip, Corpus, Font, Pastel, Space, tabular, themeChoice, Type } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/hooks/useSettings';
+import { useTransactions } from '@/hooks/useTransactions';
+import { loggingStreak } from '@/utils/streak';
 import { logOut } from '@/services/auth';
 import { disableSms, enableSms, shareSupported, smsEnabled, smsSupported } from '@/services/bankSms';
 import { saveSettings } from '@/services/settings';
@@ -12,7 +15,7 @@ import { WORK_MODES } from '@/utils/onboarding';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import DeleteAccountSheet from './components/DeleteAccountSheet';
 import NotificationsSheet, { MODES, NOTIFY, quietLabel } from './components/NotificationsSheet';
 import ValueSheet, { type ValueKind } from './components/ValueSheet';
@@ -36,17 +39,38 @@ export default function SettingsScreen() {
   const mode = MODES.find((m) => m.value === (settings.notifyMode ?? 'all'))!.label;
   const toggleSms = async () => { if (!smsOn) setSmsOn(await enableSms()); else { disableSms(); setSmsOn(false); } };
   const hide = !!settings.hideAmounts;
+  const { transactions: tx } = useTransactions('last12Months');
+  const streak = loggingStreak(tx);
+  const created = user?.metadata?.creationTime ? new Date(user.metadata.creationTime) : null;
+  // entries come from the last 12 months, so say so once the account is older than that
+  const oldAccount = !!created && Date.now() - created.getTime() > 365 * 86_400_000;
+  const since = created ? created.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'This year';
 
   return (
     <Screen title="Settings" contentStyle={{ paddingBottom: TAB_BAR_SPACE + 32 }}>
-      <Pressable onPress={() => setEdit('name')} style={({ pressed }) => [s.profile, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${name}. Change your name`}>
-        <View style={s.avatar}><Text style={s.avatarText}>{name.charAt(0).toUpperCase()}</Text></View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.name} numberOfLines={1}>{name}</Text>
+      <Tap onPress={() => setEdit('name')} scaleTo={0.98} style={s.card} accessibilityRole="button" accessibilityLabel={`${name}, Corpus member since ${since}. ${tx.length} entries logged, ${streak.days} day streak. Change your name`}>
+        <View style={s.cardTop}>
+          <Text style={s.cardLabel}>Corpus member</Text>
+          <View style={s.jar}><Jarvy mood={streak.days > 0 ? 'happy' : 'calm'} level={0.62} color={ink.icon} size={40} /></View>
+        </View>
+        <View style={{ gap: 2 }}>
+          <View style={s.nameRow}>
+            <Text style={s.name} numberOfLines={1}>{name}</Text>
+            <Ionicons name="pencil" size={14} color={ink.fg} />
+          </View>
           <Text style={s.email} numberOfLines={1}>{user?.email}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={17} color={Corpus.textFaint} />
-      </Pressable>
+        <View style={s.tear}>
+          <View style={[s.notch, { left: -26 }]} />
+          <View style={s.dash} />
+          <View style={[s.notch, { right: -26 }]} />
+        </View>
+        <View style={s.facts}>
+          <View style={s.fact}><Text style={s.factNum}>{since}</Text><Text style={s.factLabel}>member since</Text></View>
+          <View style={s.fact}><Text style={s.factNum}>{tx.length.toLocaleString('en-IN')}</Text><Text style={s.factLabel}>{oldAccount ? 'entries, past year' : 'entries logged'}</Text></View>
+          <View style={s.fact}><Text style={s.factNum}>{streak.days ? `${streak.days} ${streak.days === 1 ? 'day' : 'days'}` : 'Start today'}</Text><Text style={s.factLabel}>logging streak</Text></View>
+        </View>
+      </Tap>
 
       <Group title="Money">
         <GroupRow icon="wallet" color={Chip.orange} title="Monthly budget" value={loading ? '' : settings.monthlyBudget ? formatINR(settings.monthlyBudget) : 'Not set'} onPress={() => setEdit('budget')} />
@@ -88,7 +112,11 @@ export default function SettingsScreen() {
         <GroupRow icon="trash" color={Chip.red} title="Delete account and data" onPress={() => setShowDelete(true)} chevron={false} />
       </Group>
 
-      <Text style={s.version}>Corpus 1.0</Text>
+      <View style={s.stamp}>
+        <Text style={s.stampTitle}>Private by design</Text>
+        <Text style={s.stampText}>No bank logins. No ads or trackers. Receipts and bank SMS are read on your phone, never uploaded.</Text>
+        <Text style={s.version}>Corpus 1.0</Text>
+      </View>
 
       {edit && <ValueSheet kind={edit} settings={settings} onClose={() => setEdit(null)} />}
       {notifs && <NotificationsSheet settings={settings} onClose={() => setNotifs(false)} />}
@@ -97,14 +125,28 @@ export default function SettingsScreen() {
   );
 }
 
+const ink = Pastel.lilac;
+
 const s = StyleSheet.create({
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: Corpus.card, borderRadius: 22, padding: Space.md, overflow: 'hidden' },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: Corpus.gold, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: Type.title, fontFamily: Font.displayBold, color: Corpus.onGold },
-  name: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text },
-  email: { fontSize: Type.body, color: Corpus.textMuted },
+  card: { backgroundColor: ink.bg, borderRadius: 24, padding: 18, gap: 12, overflow: 'hidden' },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  cardLabel: { fontSize: Type.small, fontFamily: Font.display, color: ink.fg, opacity: 0.8 },
+  jar: { marginTop: -4, marginRight: -2, transform: [{ rotate: '8deg' }] },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  name: { fontSize: Type.h1, fontFamily: Font.displayBold, color: ink.fg, letterSpacing: -0.6, flexShrink: 1 },
+  email: { fontSize: Type.body, color: ink.fg, opacity: 0.75 },
+  tear: { height: 14, justifyContent: 'center' },
+  dash: { borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: ink.icon, opacity: 0.6 },
+  notch: { position: 'absolute', top: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: Corpus.bg },
+  facts: { flexDirection: 'row', gap: 8 },
+  fact: { flex: 1, gap: 2 },
+  factNum: { fontSize: Type.label, fontFamily: Font.displayBold, color: ink.fg, ...tabular },
+  factLabel: { fontSize: Type.small, color: ink.fg, opacity: 0.75 },
   themeRow: { padding: Space.md, gap: 10 },
   rowTitle: { fontSize: Type.input, color: Corpus.text },
   hint: { fontSize: Type.small, color: Corpus.textMuted },
-  version: { fontSize: Type.small, color: Corpus.textFaint, textAlign: 'center', marginTop: Space.sm, borderRadius: Radius.sm },
+  stamp: { marginTop: Space.sm, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Corpus.border, padding: 16, gap: 6, alignItems: 'center' },
+  stampTitle: { fontSize: Type.label, fontFamily: Font.displayBold, color: Corpus.text },
+  stampText: { fontSize: Type.small, lineHeight: 17, color: Corpus.textMuted, textAlign: 'center' },
+  version: { fontSize: Type.small, color: Corpus.textFaint, textAlign: 'center', marginTop: 2 },
 });
