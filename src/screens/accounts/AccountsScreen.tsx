@@ -2,7 +2,9 @@ import CandleChart from '@/components/charts/CandleChart';
 import Shine from '@/components/fx/Shine';
 import { askWeb } from '@/services/confirm';
 import Spark from '@/components/charts/Spark';
-import { Button, Group, IconChip, Screen } from '@/components/ui';
+import { Button, Group, IconChip, Screen, Tap } from '@/components/ui';
+import Receipt from '@/screens/analytics/components/Receipt';
+import { logoFor } from '@/utils/logos';
 import { findCategory } from '@/constants/categories';
 import { Chip, Corpus, Type } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
@@ -25,7 +27,7 @@ import { addCheckinTotal, gapMatters, reconcile } from '@/utils/reconcile';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Text, View } from 'react-native';
 import AccountSheet from './AccountSheet';
 import { styles } from './AccountsScreen.styles';
 import UpdateBalancesSheet from './UpdateBalancesSheet';
@@ -150,6 +152,8 @@ export default function AccountsScreen() {
   const base = cur && first ? (scrubbing ? cur.open : first.open) : 0;
   const pct = base > 0 ? Math.abs(change / base) * 100 : 0;
   const up = change >= 0;
+  // nothing moved at all: skip the empty flat chart, the 'No change' pill says it
+  const flat = candles.length >= 2 && candles.every((k) => k.open === candles[0].open && k.close === candles[0].open);
 
   const hero = (
     <View style={styles.summary}>
@@ -163,6 +167,7 @@ export default function AccountsScreen() {
       >
         {formatINR(Math.round(scrubbing ? shown : haveV))}
       </Text>
+      {!scrubbing && <Text style={styles.soft}>in hand.</Text>}
       {candles.length >= 2 && (
         <View style={[styles.change, { backgroundColor: change === 0 ? Corpus.cardAlt : up ? Corpus.incomeTint : Corpus.dangerTint }]}>
           <Ionicons name={change === 0 ? 'remove' : up ? 'trending-up' : 'trending-down'} size={15} color={change === 0 ? Corpus.textMuted : up ? Corpus.income : Corpus.danger} />
@@ -172,7 +177,7 @@ export default function AccountsScreen() {
           </Text>
         </View>
       )}
-      {candles.length >= 2 ? (
+      {candles.length >= 2 && !flat ? (
         <View style={{ marginTop: 14, gap: 12 }}>
           <CandleChart candles={candles} selected={sel} onSelect={setPick} appear={c} label={candleLabel} />
           <View style={styles.ranges} accessibilityRole="tablist">
@@ -194,7 +199,7 @@ export default function AccountsScreen() {
             <Text style={styles.legendText}>Ended lower</Text>
           </View>
         </View>
-      ) : (
+      ) : flat ? null : (
         <View style={styles.chartEmpty}>
           <IconChip icon="mci:chart-timeline-variant" color={Chip.indigo} size={30} />
           <Text style={[styles.extraText, { flex: 1 }]}>The chart fills in after a few days of entries.</Text>
@@ -253,22 +258,13 @@ export default function AccountsScreen() {
 
   const u = payday ? untilPayday(health.free, health.perDay, payday) : null;
   const next30 = (
-    <View style={styles.card}>
-      <View style={styles.cardHead}>
-        <Text style={styles.cardTitle} accessibilityRole="header">Next 30 days</Text>
-        <View style={[styles.pill, { backgroundColor: health.short ? Corpus.dangerTint : Corpus.incomeTint }]}>
-          <Ionicons name={health.short ? 'alert-circle' : 'checkmark-circle'} size={14} color={health.short ? Corpus.danger : Corpus.income} />
-          <Text style={[styles.pillText, { color: health.short ? Corpus.danger : Corpus.income }]}>{health.short ? 'Short' : 'Covered'}</Text>
-        </View>
-      </View>
-      <Line name="You have" amount={formatINR(health.have)} />
-      {!!health.billsDue && <Line name="Bills due" amount={`− ${formatINR(health.billsDue)}`} />}
-      {!!health.cardDues && <Line name="Card dues" amount={`− ${formatINR(health.cardDues)}`} />}
-      <View style={styles.rule} />
-      <View style={styles.line}>
-        <Text style={styles.totalName}>{health.short ? 'Short by' : 'Free to spend'}</Text>
-        <Text style={[styles.totalAmt, health.short && { color: Corpus.danger }]}>{formatINR(Math.abs(health.free))}</Text>
-      </View>
+    <View style={{ gap: 12 }}>
+      <Receipt title="Next 30 days" meta={`To ${shortDate(new Date(Date.now() + 30 * 86_400_000))}`} total={Math.abs(health.free)}
+        totalLabel={health.short ? 'Short by' : 'Free to spend'} totalColor={health.short ? Corpus.danger : Corpus.income}>
+        <Line name="You have" amount={formatINR(health.have)} />
+        {!!health.billsDue && <Line name="Bills due" amount={`− ${formatINR(health.billsDue)}`} />}
+        {!!health.cardDues && <Line name="Card dues" amount={`− ${formatINR(health.cardDues)}`} />}
+      </Receipt>
       {u && payday && (
         <Tip icon="calendar" color={u.fits ? Chip.green : Chip.orange}>
           Pay day around <Text style={styles.strong}>{shortDate(payday.next)}</Text> ({payday.daysLeft} day{payday.daysLeft > 1 ? 's' : ''}). You can spend{' '}
@@ -285,14 +281,19 @@ export default function AccountsScreen() {
     </View>
   );
 
+  const oldest = stale.reduce((m, a) => Math.max(m, verifiedAgo(a).days ?? 0), 0);
   const nudge = stale.length > 0 && (
-    <Pressable onPress={() => setUpdating(true)} style={({ pressed }) => [styles.nudge, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityHint="Opens the balance check-in">
-      <Ionicons name="time" size={20} color={Corpus.warning} />
-      <Text style={styles.nudgeTitle}>
-        {stale.length === list.length ? 'Balances are over a week old' : `${stale.length} balance${stale.length > 1 ? 's are' : ' is'} over a week old`}
+    <View style={styles.sticky}>
+      <View style={styles.tape} pointerEvents="none" />
+      <Text style={styles.noteLabel}>Worth a look</Text>
+      <Text style={styles.noteTitle}>
+        {stale.length === list.length ? `Balances are ${oldest} days old` : `${stale.length} balance${stale.length > 1 ? 's are' : ' is'} over a week old`}
       </Text>
-      <Text style={styles.nudgeAction}>Update</Text>
-    </Pressable>
+      <Text style={styles.noteText}>Check your bank and card apps and update here, so Safe to spend stays right.</Text>
+      <Tap onPress={() => setUpdating(true)} scaleTo={0.96} style={styles.noteBtn} accessibilityRole="button" accessibilityHint="Opens the balance check-in">
+        <Text style={styles.noteBtnText}>Update balances</Text>
+      </Tap>
+    </View>
   );
 
   const trend = ct.length >= 2 && (
@@ -356,7 +357,7 @@ export default function AccountsScreen() {
         accessibilityHint="Edit this account"
       >
         <View style={styles.row}>
-          <IconChip icon={accountTypeMeta(a.type).chip} color={colors[a.id]} size={36} />
+          <AccountBadge name={a.name} icon={accountTypeMeta(a.type).chip} color={colors[a.id]} />
           <View style={styles.rowBody}>
             <View style={styles.nameLine}>
               <Text style={styles.name} numberOfLines={1}>{a.name}</Text>
@@ -497,6 +498,18 @@ function Extra({ icon, color, children }: { icon: string; color?: string; childr
     <View style={styles.extra}>
       <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={14} color={color ?? Corpus.textMuted} style={{ marginTop: 1 }} />
       <Text style={[styles.extraText, color ? { color } : null]}>{children}</Text>
+    </View>
+  );
+}
+
+// A bank's or card's logo on a white round badge when the name matches one (SBI, HDFC…), else the type icon
+function AccountBadge({ name, icon, color }: { name: string; icon: string; color: string }) {
+  const [failed, setFailed] = useState(false);
+  const logo = logoFor({ type: 'fd', name });
+  if (!logo || failed) return <IconChip icon={icon} color={color} size={36} />;
+  return (
+    <View style={[styles.logoBadge, { borderColor: color }]} aria-hidden>
+      <Image source={{ uri: logo }} style={styles.logo} resizeMode="contain" onError={() => setFailed(true)} />
     </View>
   );
 }

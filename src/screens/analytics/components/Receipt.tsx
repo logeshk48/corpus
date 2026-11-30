@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 // Where the money went, printed like a receipt: a header with the dates, the lines, a dashed rule,
 // the total, and a torn zigzag edge at the bottom.
-export default function Receipt({ title, meta, total, children }: { title: string; meta: string; total: number; children: ReactNode }) {
+export default function Receipt({ title, meta, total, totalLabel = 'Total spent', totalColor, children }: { title: string; meta: string; total: number; totalLabel?: string; totalColor?: string; children: ReactNode }) {
   const [w, setW] = useState(0);
   const tooth = 12;
   let d = 'M0 0 ';
@@ -20,8 +20,8 @@ export default function Receipt({ title, meta, total, children }: { title: strin
         </View>
         {children}
         <View style={s.totalRow}>
-          <Text style={s.totalLabel}>Total spent</Text>
-          <Text style={s.total}>{formatINR(Math.round(total))}</Text>
+          <Text style={s.totalLabel}>{totalLabel}</Text>
+          <Text style={[s.total, totalColor ? { color: totalColor } : null]}>{formatINR(Math.round(total))}</Text>
         </View>
       </View>
       {w > 0 && (
