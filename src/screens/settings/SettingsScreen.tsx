@@ -1,4 +1,5 @@
 import Jarvy from '@/components/fx/Jarvy';
+import { paper } from '@/components/fx/PaperBand';
 import { Group, GroupRow, Screen, Segmented, SwitchKnob, Tap } from '@/components/ui';
 import { TAB_BAR_SPACE } from '@/components/GlassTabBar';
 import { Chip, Corpus, Font, Pastel, Space, tabular, themeChoice, Type } from '@/constants/theme';
@@ -47,11 +48,14 @@ export default function SettingsScreen() {
   const since = created ? created.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'This year';
 
   return (
-    <Screen title="Settings" contentStyle={{ paddingBottom: TAB_BAR_SPACE + 32 }}>
+    <Screen title="Settings" tone={BAND} icon="" contentStyle={{ paddingBottom: TAB_BAR_SPACE + 32 }}>
       <Tap onPress={() => setEdit('name')} scaleTo={0.98} style={s.card} accessibilityRole="button" accessibilityLabel={`${name}, Corpus member since ${since}. ${tx.length} entries logged, ${streak.days} day streak. Change your name`}>
+        {/* a round notch cut into the corner, with Jarvy sitting in it */}
+        <View style={[s.corner, { backgroundColor: paper(BAND).bg }]} pointerEvents="none">
+          <View style={s.jar}><Jarvy mood={streak.days > 0 ? 'happy' : 'calm'} level={0.62} color={ink.icon} size={46} /></View>
+        </View>
         <View style={s.cardTop}>
           <Text style={s.cardLabel}>Corpus member</Text>
-          <View style={s.jar}><Jarvy mood={streak.days > 0 ? 'happy' : 'calm'} level={0.62} color={ink.icon} size={40} /></View>
         </View>
         <View style={{ gap: 2 }}>
           <View style={s.nameRow}>
@@ -126,13 +130,16 @@ export default function SettingsScreen() {
 }
 
 const ink = Pastel.lilac;
+// the page band behind the title; the notch in the member card is filled with it so it reads as a cut-out
+const BAND = Chip.blue;
 
 const s = StyleSheet.create({
   card: { backgroundColor: ink.bg, borderRadius: 24, padding: 18, gap: 12, overflow: 'hidden' },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   cardLabel: { fontSize: Type.small, fontFamily: Font.display, color: ink.fg, opacity: 0.8 },
-  jar: { marginTop: -4, marginRight: -2, transform: [{ rotate: '8deg' }] },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  corner: { position: 'absolute', top: -22, right: -22, width: 96, height: 96, borderRadius: 48, backgroundColor: Corpus.bg, alignItems: 'center', justifyContent: 'center' },
+  jar: { marginTop: 18, marginRight: 18, transform: [{ rotate: '8deg' }] },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 64 },
   name: { fontSize: Type.h1, fontFamily: Font.displayBold, color: ink.fg, letterSpacing: -0.6, flexShrink: 1 },
   email: { fontSize: Type.body, color: ink.fg, opacity: 0.75 },
   tear: { height: 14, justifyContent: 'center' },

@@ -1,7 +1,7 @@
 import AreaTrend from '@/components/charts/AreaTrend';
 import RadialRings from '@/components/charts/RadialRings';
 import YearHeatmap from '@/components/charts/YearHeatmap';
-import Aura from '@/components/fx/Aura';
+import PaperBand, { paper } from '@/components/fx/PaperBand';
 import Shine from '@/components/fx/Shine';
 import { TAB_BAR_SPACE } from '@/components/GlassTabBar';
 import { IconChip, Odometer, PillTabs, Segmented, Tap } from '@/components/ui';
@@ -19,7 +19,7 @@ import { formatINR } from '@/utils/format';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated as RNAnimated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarHeatmap from './components/CalendarHeatmap';
@@ -52,6 +52,7 @@ function Card({ title, meta, children }: { title: string; meta?: string; childre
 export default function AnalyticsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const scrollY = useRef(new RNAnimated.Value(0)).current;
   const { transactions, loading } = useTransactions('last12Months');
   const { entries: jarEntries } = useVaults();
   const { streams } = useIncomeStreams();
@@ -185,11 +186,13 @@ export default function AnalyticsScreen() {
 
   return (
     <View style={s.root}>
-      <View style={s.aura} pointerEvents="none"><Aura color={Chip.indigo} second={Chip.teal} /></View>
+      <PaperBand color={Chip.indigo} height={insets.top + 140} scrollY={scrollY} icon="bar-chart" />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-        <ScrollView contentContainerStyle={[s.content, { paddingBottom: TAB_BAR_SPACE + insets.bottom + 20 }]} showsVerticalScrollIndicator={false} stickyHeaderIndices={empty ? undefined : [3]}>
+        {/* a plain ScrollView keeps the sticky tabs working; the band just follows the offset */}
+        <ScrollView onScroll={(e) => scrollY.setValue(e.nativeEvent.contentOffset.y)} scrollEventThrottle={16}
+          contentContainerStyle={[s.content, { paddingBottom: TAB_BAR_SPACE + insets.bottom + 20 }]} showsVerticalScrollIndicator={false} stickyHeaderIndices={empty ? undefined : [3]}>
           <View style={s.head}>
-            <Text style={s.heading} accessibilityRole="header">Insights</Text>
+            <Text style={[s.heading, { color: paper(Chip.indigo).fg }]} accessibilityRole="header">Insights</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Tap onPress={() => router.push((month === current ? '/wrapped' : `/wrapped?month=${month}`) as Href)} style={s.glassBtn} accessibilityRole="button" accessibilityLabel="Play Month Wrapped">
                 <Ionicons name="play" size={14} color={Corpus.text} />

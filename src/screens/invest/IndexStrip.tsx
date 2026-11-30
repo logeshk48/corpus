@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 // Market status, then NIFTY / SENSEX / BANK NIFTY as cards with today's line. Tap one for its chart.
-export default function IndexStrip({ onOpen }: { onOpen: (symbol: string, name: string) => void }) {
+export default function IndexStrip({ onOpen, ink }: { onOpen: (symbol: string, name: string) => void; ink?: string }) {
   const [q, setQ] = useState<Record<string, Quote>>({});
   const [err, setErr] = useState(false);
   const status = marketStatus();
@@ -29,8 +29,8 @@ export default function IndexStrip({ onOpen }: { onOpen: (symbol: string, name: 
     <View style={{ gap: 10 }}>
       <View style={s.status}>
         <Animated.View style={[s.dot, { backgroundColor: status.open ? Corpus.income : Corpus.textFaint }, status.open && dot]} />
-        <Text style={[s.small, { flex: 1 }]} numberOfLines={1}>{status.open ? 'Market open' : status.label.split('. ')[0]}</Text>
-        <Text style={s.small}>{err ? 'Prices paused, retrying' : time ? priceTime(time) : ''}</Text>
+        <Text style={[s.small, { flex: 1 }, ink ? { color: ink, opacity: 0.75 } : null]} numberOfLines={1}>{status.open ? 'Market open' : status.label.split('. ')[0]}</Text>
+        <Text style={[s.small, ink ? { color: ink, opacity: 0.75 } : null]}>{err ? 'Prices paused, retrying' : time ? priceTime(time) : ''}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {INDICES.map((i) => {

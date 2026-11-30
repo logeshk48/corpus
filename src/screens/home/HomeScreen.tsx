@@ -62,7 +62,7 @@ import WeekCard, { weekSpend } from './components/WeekCard';
 import { upcomingBills as billsAhead } from '@/utils/bills';
 import { billsNeedingAttention } from '@/utils/bills';
 import SafeToSpendSheet from './components/SafeToSpendSheet';
-import Aura from '@/components/fx/Aura';
+import PaperBand, { paper } from '@/components/fx/PaperBand';
 import AffordSheet from './components/AffordSheet';
 import { monthlyFlow } from '@/utils/afford';
 import { upcomingBills } from '@/utils/moneyHealth';
@@ -460,6 +460,7 @@ export default function HomeScreen() {
     key: 'nw', hero: true, label: 'Net worth', value: formatINR(Math.round(nw)),
     line: nwFrom != null ? `${fmtDelta(nw - nwFrom)} since ${monthLabel(lastSnap, 'short')}` : 'All you own, minus all you owe',
     tone: nwFrom == null ? 'neutral' : nw >= nwFrom ? 'up' : 'down',
+    status: nwFrom == null ? undefined : nw >= nwFrom ? 'Growing' : 'Dipped',
     visual: (ink) => <NetWorthLine values={[...snapKeys.slice(-5).map((k) => nwSnaps[k].total), nw]} ink={ink} />,
     onPress: () => router.push('/networth' as Href),
   });
@@ -467,6 +468,7 @@ export default function HomeScreen() {
     key: 'score', label: 'Wealth score', value: `${wscore.score}/100`, side: true,
     line: lastScore != null && lastScore !== wscore.score ? `${wscore.score > lastScore ? 'Up' : 'Down'} ${Math.abs(wscore.score - lastScore)} since ${monthLabel(prevKey, 'short')}. ${wscore.grade}` : wscore.topFix?.fix ? `Next: ${wscore.topFix.fix.split('. ')[0].replace(/\.$/, '')}.` : String(wscore.grade),
     tone: lastScore != null && lastScore !== wscore.score ? (wscore.score > lastScore ? 'up' : 'down') : 'neutral',
+    status: wscore.score >= 70 ? 'Strong' : wscore.score >= 45 ? 'Good' : 'Building',
     visual: (ink) => <ScoreRing score={wscore.score} ink={ink} />,
     onPress: () => router.push('/wealth' as Href),
   });
@@ -476,6 +478,7 @@ export default function HomeScreen() {
       key: 'vs', label: 'This month vs last', value: formatINR(mNow.spent),
       line: mPrev.spent === 0 ? `Spent so far in ${monthLabel(nowKey, 'short')}` : d === 0 ? `Same as ${monthLabel(prevKey, 'short')} by day ${dayN}` : `${formatINR(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than ${monthLabel(prevKey, 'short')} by day ${dayN}`,
       tone: mPrev.spent === 0 || d === 0 ? 'neutral' : d > 0 ? 'down' : 'up',
+      status: mPrev.spent === 0 || d === 0 ? undefined : d > 0 ? 'Watch' : 'Lighter',
       visual: (ink) => <Versus now={mNow.spent} then={mPrev.spent} nowLabel={monthLabel(nowKey, 'short')} thenLabel={monthLabel(prevKey, 'short')} ink={ink} />,
       onPress: () => router.push('/analytics' as Href),
     });
@@ -484,6 +487,7 @@ export default function HomeScreen() {
     key: 'kept', label: 'Kept this month', value: `${mNow.savingsRate}%`,
     line: mNow.saved >= 0 ? `${formatINR(mNow.saved)} of the ${formatINR(mNow.income)} that came in` : `${formatINR(-mNow.saved)} more went out than came in`,
     tone: mNow.savingsRate >= 20 ? 'up' : mNow.savingsRate < 0 ? 'down' : 'neutral',
+    status: mNow.savingsRate >= 20 ? 'Healthy' : mNow.savingsRate < 0 ? 'Short' : 'Okay',
     visual: (ink) => <Meter frac={Math.max(0, mNow.savingsRate! / 100)} ink={ink} mark={0.2} right="The tick is 20%, a healthy month" />,
     onPress: () => router.push('/analytics' as Href),
   });
@@ -497,6 +501,7 @@ export default function HomeScreen() {
     key: 'debt', label: 'Debt-free by', value: debtPlan.freeBy.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
     line: debtPlan.paidOff > 0 ? `${Math.round(debtPlan.pct * 100)}% paid off since you started` : 'If you keep to your payoff plan',
     tone: debtPlan.paidOff > 0 ? 'up' : 'neutral',
+    status: debtPlan.paidOff > 0 ? 'Shrinking' : undefined,
     visual: (ink) => <Meter frac={debtPlan.pct} ink={ink} left="Paid off" right={`${Math.round(debtPlan.pct * 100)}%`} />,
     onPress: () => router.push('/debts' as Href),
   });
@@ -508,12 +513,12 @@ export default function HomeScreen() {
   const todayCount = todayTx.length;
   const wk = weekSpend(yearTx);
   const nextBill = billsAhead(bills, 30)[0];
+  // the paper behind the header follows your money: mint on track, butter when careful, rose when over
+  const moodColor = loading || safe.status === 'noData' ? Chip.indigo : safe.status === 'ok' ? Chip.green : safe.status === 'tight' ? Chip.yellow : Chip.red;
 
   return (
     <SafeAreaView style={styles.safe} edges={[]}>
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 440, opacity: scrollY.interpolate({ inputRange: [0, 260], outputRange: [1, 0.25], extrapolate: 'clamp' }) }}>
-        <Aura color={loading || safe.status === 'noData' ? Chip.gray : safe.status === 'ok' ? Chip.green : safe.status === 'tight' ? Chip.orange : Chip.red} second={Chip.blue} />
-      </Animated.View>
+      <PaperBand color={moodColor} height={insets.top + 150} scrollY={scrollY} />
       <Animated.ScrollView
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
@@ -521,7 +526,7 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
         showsVerticalScrollIndicator={false}
       >
-        <HomeHeader streak={streak.days} loggedToday={streak.loggedToday} />
+        <HomeHeader streak={streak.days} loggedToday={streak.loggedToday} ink={paper(moodColor).fg} />
         <HeroCard result={safe} loading={loading || jarsLoading} onPress={() => setShowSafe(true)} />
         <View style={styles.actions}>
           <Tap style={styles.primary} onPress={() => router.push('/add' as Href)} accessibilityRole="button">

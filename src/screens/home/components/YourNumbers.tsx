@@ -17,6 +17,7 @@ export type NumberCard = {
   value: string;
   line: string;                 // the one sentence: what changed, what it means
   tone?: 'up' | 'down' | 'neutral';
+  status?: string;              // a one-word read in a pill at the top: Good, Watch, Ahead
   visual?: (ink: Ink) => ReactNode;
   hero?: boolean;               // the headline card: a bigger number
   side?: boolean;               // draw the picture beside the number instead of along the bottom
@@ -37,11 +38,13 @@ function Card({ c, i, width }: { c: NumberCard; i: number; width: number }) {
   const ink: Ink = { fg: t.fg, icon: t.icon, track: t.fg + '1F' };
   const arrow = c.tone === 'up' ? 'arrow-up' : c.tone === 'down' ? 'arrow-down' : null;
   return (
-    <Tap onPress={c.onPress} scaleTo={0.98} style={[s.card, { width, backgroundColor: t.bg }]} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.value}. ${c.line}`}>
+    <Tap onPress={c.onPress} scaleTo={0.98} style={[s.card, { width, backgroundColor: t.bg }]} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.value}${c.status ? `, ${c.status}` : ''}. ${c.line}`}>
       <CardArt kind={c.key} color={t.icon} />
       <View style={s.top}>
         <Text style={[s.label, { color: t.fg }]} numberOfLines={1}>{c.label}</Text>
-        <Ionicons name="arrow-forward" size={16} color={t.fg} style={{ opacity: 0.45, transform: [{ rotate: '-45deg' }] }} />
+        {c.status
+          ? <View style={[s.status, { borderColor: t.icon }]}><Text style={[s.statusText, { color: t.fg }]}>{c.status}</Text></View>
+          : <Ionicons name="arrow-forward" size={16} color={t.fg} style={{ opacity: 0.45, transform: [{ rotate: '-45deg' }] }} />}
       </View>
       <View style={s.valueRow}>
         <Text style={[s.value, c.hero && s.heroValue, { color: t.fg }]} numberOfLines={1}>{c.value}</Text>
@@ -196,6 +199,8 @@ export function Versus({ now, then, nowLabel, thenLabel, ink }: { now: number; t
 export const fmtDelta = (n: number) => `${n >= 0 ? 'Up' : 'Down'} ${formatINR(Math.abs(Math.round(n)))}`;
 
 const s = StyleSheet.create({
+  status: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: 1.5 },
+  statusText: { fontSize: Type.small, fontFamily: Font.display },
   title: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text, paddingHorizontal: 4 },
   bleed: { marginHorizontal: -PAD },
   card: { minHeight: 184, borderRadius: 26, padding: 18, gap: 6, overflow: 'hidden' },

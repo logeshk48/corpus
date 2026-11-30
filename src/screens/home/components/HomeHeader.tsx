@@ -22,7 +22,7 @@ function displayNameFor(saved: string | undefined, email: string | null | undefi
   return 'there';
 }
 
-export default function HomeHeader({ streak = 0, loggedToday = true }: { streak?: number; loggedToday?: boolean }) {
+export default function HomeHeader({ streak = 0, loggedToday = true, ink }: { streak?: number; loggedToday?: boolean; ink?: string }) {
   const { user } = useAuth();
   const { settings } = useSettings();
   const name = displayNameFor(settings.displayName, user?.email);
@@ -36,7 +36,7 @@ export default function HomeHeader({ streak = 0, loggedToday = true }: { streak?
   return (
     <View style={styles.wrap}>
       <View style={styles.container}>
-        <Text style={styles.greeting} numberOfLines={1}>{getGreeting()}, {name}</Text>
+        <Text style={[styles.greeting, ink ? { color: ink, opacity: 0.75 } : null]} numberOfLines={1}>{getGreeting()}, {name}</Text>
         <View style={styles.actions}>
           <Pressable style={styles.round} hitSlop={4} onPress={() => router.push('/inbox' as Href)} accessibilityLabel={`Reminders${attention ? `, ${attention} need attention` : ''}`}>
             <Ionicons name="notifications-outline" size={19} color={Corpus.text} />
@@ -49,8 +49,8 @@ export default function HomeHeader({ streak = 0, loggedToday = true }: { streak?
       </View>
       <View style={styles.titleRow}>
         <View style={styles.titleLeft}>
-          <Text style={styles.name} accessibilityRole="header">Today</Text>
-          <Text style={styles.date}>{today}</Text>
+          <Text style={[styles.name, ink ? { color: ink } : null]} accessibilityRole="header">Today</Text>
+          <Text style={[styles.date, ink ? { color: ink, opacity: 0.7 } : null]}>{today}</Text>
         </View>
         {streak >= 2 && (
           <View style={[styles.streak, !loggedToday && styles.streakDim]} accessibilityLabel={`${streak} day logging streak${loggedToday ? '' : ', log something today to keep it'}`}>

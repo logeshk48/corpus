@@ -519,4 +519,22 @@ From the three reference shots the user shared, kept: bright pastel tiles on the
 - Pushed screens (Screen component) no longer have the two drifting lights (Aura). Instead a flat band of bright pastel paper sits behind the large title, in the screen's colour family (picked from the tone's hue: rose, peach, butter, mint, sky, lilac; greys get lilac). It has 40px rounded bottom corners and scrolls away with the page; the first card overlaps its bottom edge, so cards sit on the colour like the references.
 - The title and subtitle on the band use the paper's dark ink (new `ink` option on the nav chrome).
 - The screen's icon sits in the band's bottom-right corner, 168px, tilted -14deg, at 30% in the paper's icon colour, like a big sticker (Bills: receipt, Jars: flask, Subscriptions: radio, Challenges: trophy and so on). Screens can pass their own `icon`.
-- The four tabs (Today, Insights, Add, Invest) still use Aura for now.
+- The four tabs use the same band now (shared PaperBand component in src/components/fx/PaperBand.tsx, with paperOf and paper helpers):
+  - Today: the paper follows your money, mint when on track, butter when careful, rose when over, lilac before there's data. The header (greeting, "Today", date) takes the paper's ink. No icon sticker; Jarvy is in the hero.
+  - Insights: sky paper with a bar-chart sticker; the month pills sit on its lower edge.
+  - Add: the paper takes the colour of what you're logging (sky by default, peach for Food, mint for Money in and so on) and changes as you pick, with a short fade.
+  - Invest: mint while the portfolio is up, rose while it's down, with a trending-up sticker. The market status line on the paper uses the ink colour so it stays readable.
+- Aura is still used on sign-in, onboarding and Wrapped.
+
+## Scroll fix and more reference pieces (29 Nov)
+
+- Fix: Insights and Invest went back to a plain ScrollView. The animated scroll view broke their sticky tab bars on web (the tabs jumped to the top early and covered the cards). The paper band now follows the offset through onScroll and setValue instead.
+- Today, This week is now a week strip (from the references): seven day capsules Mon to Sun, today filled in the text colour, a dot on days you spent (orange today, indigo other days), days to come faint. Tap a day to read it under the strip ("Wed 26: ₹350 on 2 entries", "Today: nothing spent"). The header row opens Insights; the capsules are their own buttons (no button inside a button).
+- Your numbers: a status pill at the top right of each card, outlined in the card's colour, replacing the corner arrow when there's something to say: Net worth Growing or Dipped, Wealth score Strong, Good or Building, This month vs last Watch or Lighter, Kept Healthy, Okay or Short, Debt-free Shrinking.
+- Settings: Jarvy sits in a round notch cut into the member card's top-right corner (from the profile reference). The notch is filled with the band's colour so it reads as a cut-out; Settings' band is sky so the lilac card stands apart, and it has no icon sticker (Screen takes icon="" for none).
+
+## Budgets pass (30 Nov)
+
+- Summary: a talking headline, "November budget / ₹2,955 / left." (or "over."), with "₹7,545 spent of ₹10,500" under it; without any budget, "₹x / spent so far." The On track pill, pace bar, Left, A day, Days left strip and the Monthly budget row stay.
+- Your limits: bright paper tiles, two per row (a lone last tile stretches full width), in the category's paper colour (paper() from PaperBand). Each tile: status pill (On track, Nearly used, or Over filled in the ink colour), the category icon, name with chevron, ten pips for how much of the limit is used (a small gap after the pip where even pace would be by today), what's left large, and "left, ₹x a day", "left of ₹2K" or "over ₹500" under it. BudgetCard rows are no longer used on this screen.
+- Categories without a limit stay as the quiet list with "Set limit".

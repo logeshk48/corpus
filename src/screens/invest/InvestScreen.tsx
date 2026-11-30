@@ -1,4 +1,4 @@
-import Aura from '@/components/fx/Aura';
+import PaperBand, { paper } from '@/components/fx/PaperBand';
 import Shine from '@/components/fx/Shine';
 import { TAB_BAR_SPACE } from '@/components/GlassTabBar';
 import { Button, IconChip, Tap } from '@/components/ui';
@@ -27,9 +27,9 @@ import { dividendTotal, fyOf, fyStart } from '@/utils/corporateActions';
 import { useRealized } from '@/hooks/useRealized';
 import { deleteRealized } from '@/services/realized';
 import { formatPct, formatPrice, fundClassOf, getLive, parseWatch, priceTime, refKey, shortSymbol, watchId, type LiveKind, type LivePrice } from '@/utils/market';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated as RNAnimated, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import InvestmentSheet, { type InvSheetMode } from './InvestmentSheet';
 import { m } from './Market.styles';
 import MarketSearchSheet, { type Target } from './MarketSearchSheet';
@@ -237,16 +237,22 @@ export default function InvestScreen() {
       : ['.']),
   ];
   const totalUp = pf.gain >= 0;
+  const insets = useSafeAreaInsets();
+  const scrollY = useRef(new RNAnimated.Value(0)).current;
+  // the paper behind the title: mint while your money is up, rose while it's down
+  const bandColor = investments.length === 0 ? Chip.teal : totalUp ? Chip.green : Chip.red;
   const valueV = useTween(loading ? 0 : pf.value);
 
   return (
     <View style={styles.safe}>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 420 }} pointerEvents="none"><Aura color={totalUp ? Chip.green : Chip.red} second={Chip.teal} /></View>
+      <PaperBand color={bandColor} height={insets.top + 112} scrollY={scrollY} icon="trending-up" />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + 40 }]} showsVerticalScrollIndicator={false} stickyHeaderIndices={investments.length ? [4] : undefined}
+      {/* a plain ScrollView keeps the sticky tabs working; the band just follows the offset */}
+      <ScrollView onScroll={(e) => scrollY.setValue(e.nativeEvent.contentOffset.y)} scrollEventThrottle={16}
+        contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_SPACE + 40 }]} showsVerticalScrollIndicator={false} stickyHeaderIndices={investments.length ? [4] : undefined}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} tintColor={Corpus.gold} colors={[Corpus.gold]} />}>
         <View style={styles.headRow}>
-          <Text style={styles.heading} accessibilityRole="header">Invest</Text>
+          <Text style={[styles.heading, { color: paper(bandColor).fg }]} accessibilityRole="header">Invest</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Tap onPress={() => setSearch('stock')} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Search stocks, funds, NPS, crypto"><Ionicons name="search" size={19} color={Corpus.text} /></Tap>
             <Tap onPress={() => setImporting(true)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Import from Zerodha, Groww or any app"><Ionicons name="download-outline" size={19} color={Corpus.text} /></Tap>
@@ -254,7 +260,7 @@ export default function InvestScreen() {
           </View>
         </View>
 
-        <IndexStrip onOpen={(symbol, name) => setTarget({ kind: 'stock', id: symbol, name })} />
+        <IndexStrip ink={paper(bandColor).fg} onOpen={(symbol, name) => setTarget({ kind: 'stock', id: symbol, name })} />
 
         {loading ? (
           <View style={[styles.card, { height: 180 }]} accessibilityLabel="Loading" accessibilityState={{ busy: true }} />

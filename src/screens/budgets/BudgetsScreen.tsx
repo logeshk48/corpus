@@ -1,7 +1,6 @@
 import { Group, Screen } from '@/components/ui';
 import { EXPENSE_CATEGORIES, type Category } from '@/constants/categories';
 import { useToast } from '@/context/ToastContext';
-import { useEntrance } from '@/hooks/useEntrance';
 import { useSettings } from '@/hooks/useSettings';
 import { useTransactions } from '@/hooks/useTransactions';
 import { saveCategoryBudgets, saveSettings } from '@/services/settings';
@@ -9,7 +8,7 @@ import { buildBudgetStatuses, spentByCategory } from '@/utils/budgets';
 import { formatINR } from '@/utils/format';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import BudgetCard from './components/BudgetCard';
+import BudgetTile from './components/BudgetTile';
 import BudgetEditorSheet, { MONTHLY } from './components/BudgetEditorSheet';
 import BudgetSummary from './components/BudgetSummary';
 import UnbudgetedRow from './components/UnbudgetedRow';
@@ -23,7 +22,6 @@ export default function BudgetsScreen() {
   const { transactions, loading: txLoading } = useTransactions('month');
   const [editingId, setEditingId] = useState<string | null>(null);
   const loading = settingsLoading || txLoading;
-  const t = useEntrance(800, loading);
 
   const saved = settings.categoryBudgets ?? {};
   const spent = spentByCategory(transactions);
@@ -93,11 +91,12 @@ export default function BudgetsScreen() {
             )}
 
             {active.length > 0 && (
-              <Group animate title="Your limits">
-                {active.map((b) => (
-                  <BudgetCard key={b.categoryId} budget={b} appear={t} onPress={() => setEditingId(b.categoryId)} />
-                ))}
-              </Group>
+              <View style={{ gap: 10 }}>
+                <Text style={styles.section} accessibilityRole="header">Your limits</Text>
+                <View style={styles.tiles}>
+                  {active.map((b) => <BudgetTile key={b.categoryId} budget={b} onPress={() => setEditingId(b.categoryId)} />)}
+                </View>
+              </View>
             )}
 
             {unbudgeted.length > 0 && (

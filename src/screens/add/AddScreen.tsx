@@ -1,5 +1,5 @@
 import AccountPicker, { NO_ACCOUNT } from '@/components/AccountPicker';
-import Aura from '@/components/fx/Aura';
+import PaperBand, { paper, paperOf } from '@/components/fx/PaperBand';
 import { celebrate } from '@/components/fx/Celebrate';
 import { TAB_BAR_SPACE } from '@/components/GlassTabBar';
 import StreamPicker, { NO_STREAM } from '@/components/StreamPicker';
@@ -182,13 +182,14 @@ export default function AddScreen() {
 
   return (
     <View style={s.root}>
-      <Animated.View key={glow} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={s.aura} pointerEvents="none">
-        <Aura color={glow} />
+      {/* paper behind the title in the colour of what you're logging; it changes as you pick a category */}
+      <Animated.View key={paperOf(glow)} entering={FadeIn.duration(300)} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <PaperBand color={glow} height={insets.top + 126} />
       </Animated.View>
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={s.head}>
-          <Text style={s.heading} accessibilityRole="header">Add</Text>
+          <Text style={[s.heading, { color: paper(glow).fg }]} accessibilityRole="header">Add</Text>
           <Tap onPress={() => setShowPaste(true)} style={s.glassBtn} accessibilityRole="button" accessibilityLabel={canScan ? 'Scan a receipt or paste an SMS' : 'Paste a bank SMS'}>
             <Ionicons name={canScan ? 'scan' : 'clipboard-outline'} size={17} color={Corpus.text} />
             <Text style={s.glassText}>{canScan ? 'Scan' : 'Paste SMS'}</Text>

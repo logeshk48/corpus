@@ -35,9 +35,19 @@ export default function BudgetSummary({ spent, limit, monthly, onEditMonthly }: 
               <Shine />
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.label}>Spent in {month()}</Text>
-          <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(spentV))}</Text>
-          {limit ? <Text style={styles.of}>of {formatINR(limit)} {monthly ? 'monthly budget' : 'across your limits'}</Text> : null}
+          <Text style={styles.label}>{month()} budget</Text>
+          {limit ? (
+            <>
+              <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.abs(Math.round(limit - spentV)))}</Text>
+              <Text style={styles.soft}>{remaining >= 0 ? 'left.' : 'over.'}</Text>
+              <Text style={styles.of}>{formatINR(Math.round(spent))} spent of {formatINR(limit)}{monthly ? '' : ' across your limits'}</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(spentV))}</Text>
+              <Text style={styles.soft}>spent so far.</Text>
+            </>
+          )}
         </View>
         {ui && (
           <View style={[styles.pill, { backgroundColor: ui.bg }]}>
