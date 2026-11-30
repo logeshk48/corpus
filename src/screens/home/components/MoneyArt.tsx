@@ -18,7 +18,7 @@ export default function MoneyArt({ kind, t, size, level = 0.4 }: { kind: string;
         {kind === 'accounts' && (
           // a wallet with a card sliding out of it
           <G>
-            <G rotation={-12} origin="57, 40">
+            <G transform="rotate(-12 57 40)">
               <Rect x={26} y={18} width={62} height={38} rx={7} fill={WHITE} {...line} />
               <Rect x={26} y={27} width={62} height={7} fill={ink} />
               <Rect x={34} y={42} width={18} height={6} rx={2} fill={t.icon} />
@@ -48,15 +48,15 @@ export default function MoneyArt({ kind, t, size, level = 0.4 }: { kind: string;
           </G>
         )}
         {kind === 'income' && (
-          // a stack of coins with an arrow going up
-          <G>
+          // a stack of coins with an arrow going up (kept to the top half so the figure stays clear)
+          <G transform="translate(14 -46) scale(0.92)">
             {[0, 1, 2, 3].map((k) => (
               <G key={k}>
                 <Path d={`M22 ${96 - k * 13} L22 ${104 - k * 13} A30 9 0 0 0 82 ${104 - k * 13} L82 ${96 - k * 13}`} fill={t.icon} {...line} />
                 <Ellipse cx={52} cy={96 - k * 13} rx={30} ry={9} fill={k === 3 ? WHITE : t.icon} {...line} />
               </G>
             ))}
-            <Path d="M98 74 L98 20 M84 34 L98 20 L112 34" fill="none" stroke={ink} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="M98 70 L98 40 M86 52 L98 40 L110 52" fill="none" stroke={ink} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
           </G>
         )}
       </Svg>

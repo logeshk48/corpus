@@ -567,3 +567,9 @@ Income
 Reports (Year report)
 - Hero: "Saved in FY 2026-27 / ₹26,335 / kept so far." ("kept." for a past year, "over." when spending beat earning).
 - Where it went is a receipt (same Receipt as Insights and Accounts): each category with its colour dot, a dotted leader, the amount and its share, the "averaged a month" line, then Total spent and the torn edge. The donut is gone from this screen.
+
+## Your money: paper tiles with illustrations (30 Nov)
+
+- Every tile is bright paper in its own colour (Accounts sky, Budgets peach, Jars butter, People rose, Income mint) with dark ink text. The small icon square is gone; the label is bold with a chevron right after it.
+- Each tile has a big flat illustration peeking in from the top-right corner, tilted 8deg (src/screens/home/components/MoneyArt.tsx): bold shapes in the tile's colour, white paper (Corpus.sheen) and a 2.5px ink outline for a slightly cartoon sticker look. Accounts: a wallet with a card sliding out. Budgets: a pie with one slice pulled out. Jars: Jarvy, filled to the closest goal, asleep when empty. People: two people with a ₹ coin between them. Income: a stack of coins with an up arrow, kept to the top half so the figure stays clear. 86px on half tiles, 124px on the wide Accounts tile.
+- The little charts inside (account split, pace bar, get and pay bar, income months) take the paper's ink through a context, so tracks, labels and bars stay readable on paper.

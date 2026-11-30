@@ -37,7 +37,7 @@ function Tile({ s, width }: { s: Shortcut; width: number }) {
   const ink: Ink = { fg: t.fg, icon: t.icon, track: t.fg + '1F' };
   const alert = s.tone === 'warn' || s.tone === 'danger';
   const barColor = s.tone === 'danger' ? Corpus.danger : s.tone === 'warn' ? Chip.orange : t.icon;
-  const art = s.wide ? 132 : 100;
+  const art = s.wide ? 124 : 86;
   return (
     <Tap onPress={s.onPress} scaleTo={0.98} style={[st.tile, { width, backgroundColor: t.bg }, s.wide && st.wide]} accessibilityRole="button" accessibilityLabel={`${s.label}: ${s.figure ?? ''} ${s.status}`}>
       <View style={[st.art, s.wide ? st.artWide : null]} pointerEvents="none">
@@ -171,10 +171,10 @@ const st = StyleSheet.create({
   title: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text, paddingHorizontal: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { borderRadius: 24, padding: 14, gap: 10, minHeight: 132, overflow: 'hidden' },
-  art: { position: 'absolute', top: -14, right: -18, transform: [{ rotate: '8deg' }] },
-  artWide: { top: -22, right: -14 },
+  art: { position: 'absolute', top: -12, right: -22, transform: [{ rotate: '8deg' }] },
+  artWide: { top: -20, right: -16 },
   wide: { minHeight: 0 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 70 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 48 },
   label: { flexShrink: 1, fontSize: Type.label, fontFamily: Font.displayBold, color: Corpus.text },
   body: { flex: 1, justifyContent: 'flex-end' },
   wideBody: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
