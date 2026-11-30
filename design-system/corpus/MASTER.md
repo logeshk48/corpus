@@ -573,3 +573,11 @@ Reports (Year report)
 - Every tile is bright paper in its own colour (Accounts sky, Budgets peach, Jars butter, People rose, Income mint) with dark ink text. The small icon square is gone; the label is bold with a chevron right after it.
 - Each tile has a big flat illustration peeking in from the top-right corner, tilted 8deg (src/screens/home/components/MoneyArt.tsx): bold shapes in the tile's colour, white paper (Corpus.sheen) and a 2.5px ink outline for a slightly cartoon sticker look. Accounts: a wallet with a card sliding out. Budgets: a pie with one slice pulled out. Jars: Jarvy, filled to the closest goal, asleep when empty. People: two people with a ₹ coin between them. Income: a stack of coins with an up arrow, kept to the top half so the figure stays clear. 86px on half tiles, 124px on the wide Accounts tile.
 - The little charts inside (account split, pace bar, get and pay bar, income months) take the paper's ink through a context, so tracks, labels and bars stay readable on paper.
+
+## Today below Your money: paper and illustrations (30 Nov)
+
+- MoneyArt has three more drawings: notebook (a notebook with a pencil), alarm (an alarm clock with two bells), calendar (a calendar page with this week's row marked).
+- Needs you: the catch-up card is butter paper with the notebook peeking in and an ink "Catch up" button; Money reminders is rose paper with the alarm clock, ink text, rows split by a faint ink rule, and outlined tag pills ("Plan ahead", "Soon"), with Overdue filled in ink so it still stands out. needStyles has `paper` and `art` for this.
+- Up next: tickets are paper tickets, sky for a bill, peach when it's close, mint for an SIP, with the date stub in the ticket's strong colour and white date text, the tear line in faint ink. The same Ticket shows on Invest's SIPs.
+- This week: lilac paper with the calendar drawing; the day capsules use the paper's ink (today filled with ink), the spend dots use the paper's icon colour (today orange).
+- Recent stays a plain list on a card: it's your own entries, and plain rows read fastest.

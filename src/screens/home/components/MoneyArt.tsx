@@ -47,6 +47,42 @@ export default function MoneyArt({ kind, t, size, level = 0.4 }: { kind: string;
             <SvgText x={60} y={29} fontSize={14} fontWeight="700" fill={ink} textAnchor="middle">₹</SvgText>
           </G>
         )}
+        {kind === 'notebook' && (
+          // a notebook with a pencil: write down what you remember
+          <G>
+            <Rect x={22} y={20} width={64} height={84} rx={8} fill={WHITE} {...line} />
+            <Rect x={22} y={20} width={14} height={84} rx={6} fill={t.icon} {...line} />
+            {[40, 54, 68, 82].map((y) => <Path key={y} d={`M46 ${y} L76 ${y}`} stroke={ink} strokeWidth={2.5} strokeLinecap="round" strokeOpacity={0.35} />)}
+            <G transform="rotate(35 92 60)">
+              <Rect x={86} y={20} width={14} height={62} rx={3} fill={PastelBright.butter.icon} {...line} />
+              <Path d="M86 82 L93 98 L100 82 Z" fill={WHITE} {...line} />
+              <Rect x={86} y={20} width={14} height={10} rx={3} fill={t.icon} {...line} />
+            </G>
+          </G>
+        )}
+        {kind === 'alarm' && (
+          // an alarm clock with its two bells: things to sort out soon
+          <G>
+            <Circle cx={36} cy={30} r={13} fill={t.icon} {...line} />
+            <Circle cx={84} cy={30} r={13} fill={t.icon} {...line} />
+            <Path d="M40 100 L32 112 M80 100 L88 112" stroke={ink} strokeWidth={5} strokeLinecap="round" />
+            <Circle cx={60} cy={68} r={38} fill={WHITE} {...line} />
+            <Path d="M60 68 L60 44 M60 68 L76 78" stroke={ink} strokeWidth={5} strokeLinecap="round" />
+            <Circle cx={60} cy={68} r={5} fill={t.icon} />
+          </G>
+        )}
+        {kind === 'calendar' && (
+          // a calendar page with this week's row marked
+          <G>
+            <Rect x={18} y={26} width={84} height={80} rx={12} fill={WHITE} {...line} />
+            <Path d="M18 38 A12 12 0 0 1 30 26 L90 26 A12 12 0 0 1 102 38 L102 48 L18 48 Z" fill={t.icon} {...line} />
+            <Rect x={36} y={14} width={8} height={20} rx={4} fill={ink} />
+            <Rect x={76} y={14} width={8} height={20} rx={4} fill={ink} />
+            {[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => (
+              <Rect key={`${r}${c}`} x={28 + c * 18} y={56 + r * 12} width={10} height={7} rx={2} fill={r === 2 ? t.icon : ink} fillOpacity={r === 2 ? 1 : 0.25} />
+            )))}
+          </G>
+        )}
         {kind === 'income' && (
           // a stack of coins with an arrow going up (kept to the top half so the figure stays clear)
           <G transform="translate(14 -46) scale(0.92)">

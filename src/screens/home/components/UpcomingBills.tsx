@@ -1,5 +1,5 @@
 import { IconChip, Tap } from '@/components/ui';
-import { Chip, Corpus, Font, tabular, Type } from '@/constants/theme';
+import { Chip, Corpus, Font, PastelBright, tabular, Type } from '@/constants/theme';
 import type { Bill } from '@/types/bill';
 import { monthlyBillsTotal, needsAmount, upcomingBills } from '@/utils/bills';
 import { formatINR } from '@/utils/format';
@@ -79,23 +79,23 @@ export default function UpcomingBills({ bills, sips = [], subs, onPress, onSip, 
 
 // A ticket stub: the date torn off on the left, what it is and how much on the right
 export function Ticket({ date, tone, name, sub, subColor, amount, onPress }: { date: Date; tone: 'bill' | 'near' | 'sip'; name: string; sub: string; subColor?: string; amount: string; onPress: () => void }) {
-  const stubBg = tone === 'near' ? Corpus.warningTint : tone === 'sip' ? Corpus.incomeTint : Corpus.cardAlt;
-  const stubFg = tone === 'near' ? Corpus.warning : tone === 'sip' ? Corpus.income : Corpus.text;
+  // a paper ticket: blue for a bill, peach when it's close, mint for an SIP; the stub in the ticket's strong colour
+  const p = PastelBright[tone === 'near' ? 'peach' : tone === 'sip' ? 'mint' : 'sky'];
   return (
-    <Tap onPress={onPress} scaleTo={0.985} style={s.ticket} accessibilityRole="button" accessibilityLabel={`${name}, ${amount}, ${sub}`}>
-      <View style={[s.stub, { backgroundColor: stubBg }]}>
-        <Text style={[s.dateDay, { color: stubFg }]}>{date.getDate()}</Text>
-        <Text style={[s.dateMon, { color: stubFg }]}>{date.toLocaleDateString('en-IN', { month: 'short' })}</Text>
+    <Tap onPress={onPress} scaleTo={0.985} style={[s.ticket, { backgroundColor: p.bg, borderWidth: 0 }]} accessibilityRole="button" accessibilityLabel={`${name}, ${amount}, ${sub}`}>
+      <View style={[s.stub, { backgroundColor: p.icon }]}>
+        <Text style={[s.dateDay, { color: Corpus.sheen }]}>{date.getDate()}</Text>
+        <Text style={[s.dateMon, { color: Corpus.sheen }]}>{date.toLocaleDateString('en-IN', { month: 'short' })}</Text>
       </View>
-      <View style={s.perf} />
+      <View style={[s.perf, { borderColor: p.fg, opacity: 0.35 }]} />
       <View style={[s.notch, { top: -7 }]} />
       <View style={[s.notch, { bottom: -7 }]} />
       <View style={s.body}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.name} numberOfLines={1}>{name}</Text>
-          <Text style={[s.sub, subColor ? { color: subColor } : null]}>{sub}</Text>
+          <Text style={[s.name, { color: p.fg, fontFamily: Font.displayBold }]} numberOfLines={1}>{name}</Text>
+          <Text style={[s.sub, { color: subColor === Corpus.danger ? Corpus.danger : p.fg, opacity: subColor === Corpus.danger ? 1 : 0.8 }]}>{sub}</Text>
         </View>
-        <Text style={s.amount}>{amount}</Text>
+        <Text style={[s.amount, { color: p.fg }]}>{amount}</Text>
       </View>
     </Tap>
   );
