@@ -1,8 +1,9 @@
 import Spark from '@/components/charts/Spark';
-import { IconChip, Tap } from '@/components/ui';
-import { Chip, Corpus, Font, tabular, Type } from '@/constants/theme';
+import { Tap } from '@/components/ui';
+import { Chip, Corpus, Font, PastelBright, tabular, Type, type PastelName } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import MoneyArt from './MoneyArt';
 import { compactINR } from '@/utils/format';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -18,41 +19,52 @@ export type Shortcut = {
   wide?: boolean;       // full width: the money you have leads
   visual?: ReactNode;   // a small picture of the figure, drawn along the bottom
   corner?: ReactNode;   // replaces the chevron in the top right
+  level?: number;       // jars: how full Jarvy is (0 to 1)
   onPress: () => void;
 };
 
 const COLOR: Record<string, string> = { accounts: Chip.blue, budgets: Chip.orange, people: Chip.pink, jars: Chip.yellow, income: Chip.green };
-const TONE = { warn: Corpus.warning, danger: Corpus.danger, good: Corpus.income, normal: Corpus.textMuted };
-const solid = (icon: string) => icon.replace(/-outline$/, '');
+// Each tile is bright paper in its own colour, with dark ink, like the jar and budget tiles
+const PAPER: Record<string, PastelName> = { accounts: 'sky', budgets: 'peach', people: 'rose', jars: 'butter', income: 'mint' };
+// The paper's ink reaches the little charts inside a tile so they stay readable on it
+type Ink = { fg: string; icon: string; track: string };
+const InkCtx = createContext<Ink | null>(null);
+const useInk = () => useContext(InkCtx);
 
 function Tile({ s, width }: { s: Shortcut; width: number }) {
   const color = COLOR[s.key] ?? Chip.gray;
+  const t = PastelBright[PAPER[s.key] ?? 'lilac'];
+  const ink: Ink = { fg: t.fg, icon: t.icon, track: t.fg + '1F' };
   const alert = s.tone === 'warn' || s.tone === 'danger';
-  const tone = TONE[s.tone ?? 'normal'];
-  const barColor = s.tone === 'danger' ? Corpus.danger : s.tone === 'warn' ? Corpus.warning : color;
+  const barColor = s.tone === 'danger' ? Corpus.danger : s.tone === 'warn' ? Chip.orange : t.icon;
+  const art = s.wide ? 132 : 100;
   return (
-    <Tap onPress={s.onPress} scaleTo={0.98} style={[st.tile, { width }, s.wide && st.wide]} accessibilityRole="button" accessibilityLabel={`${s.label}: ${s.figure ?? ''} ${s.status}`}>
+    <Tap onPress={s.onPress} scaleTo={0.98} style={[st.tile, { width, backgroundColor: t.bg }, s.wide && st.wide]} accessibilityRole="button" accessibilityLabel={`${s.label}: ${s.figure ?? ''} ${s.status}`}>
+      <View style={[st.art, s.wide ? st.artWide : null]} pointerEvents="none">
+        <MoneyArt kind={s.key} t={t} size={art} level={s.level} />
+      </View>
       <View style={st.head}>
-        <IconChip icon={solid(s.icon)} color={color} size={28} />
-        <Text style={st.label} numberOfLines={1}>{s.label}</Text>
-        {s.corner ?? <Ionicons name="chevron-forward" size={15} color={Corpus.textFaint} />}
+        <Text style={[st.label, { color: t.fg }]} numberOfLines={1}>{s.label}</Text>
+        <Ionicons name="chevron-forward" size={15} color={t.fg} />
       </View>
-      <View style={s.wide ? st.wideBody : st.body}>
-        <View style={{ flex: 1, gap: 2 }}>
-          {s.figure ? <Text style={[st.figure, s.wide && st.figureWide]} numberOfLines={1}>{s.figure}</Text> : null}
-          <View style={st.statusRow}>
-            {alert && <Ionicons name="alert-circle" size={13} color={tone} />}
-            <Text style={[st.status, !s.figure && st.statusOnly, (alert || s.tone === 'good') && { color: tone }]} numberOfLines={s.figure ? 1 : 2}>{s.status}</Text>
+      <InkCtx.Provider value={ink}>
+        <View style={s.wide ? st.wideBody : st.body}>
+          <View style={{ flex: 1, gap: 2 }}>
+            {s.figure ? <Text style={[st.figure, s.wide && st.figureWide, { color: t.fg }]} numberOfLines={1}>{s.figure}</Text> : null}
+            <View style={st.statusRow}>
+              {alert && <Ionicons name="alert-circle" size={13} color={s.tone === 'danger' ? Corpus.danger : Chip.orange} />}
+              <Text style={[st.status, !s.figure && st.statusOnly, { color: t.fg }]} numberOfLines={s.figure ? 1 : 2}>{s.status}</Text>
+            </View>
           </View>
+          {s.wide && s.spark && s.spark.length > 2 ? <Spark values={s.spark} color={t.icon} width={112} height={40} /> : null}
         </View>
-        {s.wide && s.spark && s.spark.length > 2 ? <Spark values={s.spark} color={color} width={112} height={40} /> : null}
-      </View>
-      {s.visual}
-      {s.visual == null && s.progress != null && (
-        <View style={st.track}>
-          <View style={[st.fill, { width: `${Math.min(1, Math.max(0, s.progress)) * 100}%`, backgroundColor: barColor }]} />
-        </View>
-      )}
+        {s.visual}
+        {s.visual == null && s.progress != null && (
+          <View style={[st.track, { backgroundColor: ink.track }]}>
+            <View style={[st.fill, { width: `${Math.min(1, Math.max(0, s.progress)) * 100}%`, backgroundColor: barColor }]} />
+          </View>
+        )}
+      </InkCtx.Provider>
     </Tap>
   );
 }
@@ -61,6 +73,7 @@ function Tile({ s, width }: { s: Shortcut; width: number }) {
 // and card dues called out on their own line
 const SPLIT = [Chip.blue, Chip.teal, Chip.indigo, Chip.purple, Chip.green];
 export function AccountSplit({ parts, due }: { parts: { name: string; amount: number }[]; due?: { name: string; amount: number } }) {
+  const ink = useInk();
   const shown = parts.filter((p) => p.amount > 0).sort((a, b) => b.amount - a.amount);
   const total = shown.reduce((a, p) => a + p.amount, 0) || 1;
   return (
@@ -74,7 +87,7 @@ export function AccountSplit({ parts, due }: { parts: { name: string; amount: nu
         {shown.slice(0, 3).map((p, i) => (
           <View key={p.name} style={st.legendItem}>
             <View style={[st.legendDot, { backgroundColor: SPLIT[i % SPLIT.length] }]} />
-            <Text style={st.legendText} numberOfLines={1}>{p.name} {compactINR(Math.round(p.amount))}</Text>
+            <Text style={[st.legendText, ink && { color: ink.fg }]} numberOfLines={1}>{p.name} {compactINR(Math.round(p.amount))}</Text>
           </View>
         ))}
       </View>
@@ -90,27 +103,29 @@ export function AccountSplit({ parts, due }: { parts: { name: string; amount: nu
 
 // A bar with a tick where you'd be if you spent evenly through the month
 export function PaceBar({ frac, pace, color }: { frac: number; pace: number; color: string }) {
+  const ink = useInk();
   return (
-    <View style={st.paceTrack}>
+    <View style={[st.paceTrack, ink && { backgroundColor: ink.track }]}>
       <View style={[st.paceFill, { width: `${Math.min(1, Math.max(0, frac)) * 100}%`, backgroundColor: color }]} />
-      <View style={[st.paceTick, { left: `${Math.min(1, Math.max(0, pace)) * 100}%` }]} />
+      <View style={[st.paceTick, { left: `${Math.min(1, Math.max(0, pace)) * 100}%` }, ink && { backgroundColor: ink.fg }]} />
     </View>
   );
 }
 
 // Money people owe you against money you owe them
 export function TwoSide({ get, pay }: { get: number; pay: number }) {
+  const ink = useInk();
   const total = get + pay || 1;
   return (
     <View style={{ gap: 6 }}>
       <View style={st.split}>
         {get > 0 && <View style={{ flex: get / total, height: 10, borderRadius: 5, backgroundColor: Corpus.income }} />}
         {pay > 0 && <View style={{ flex: pay / total, height: 10, borderRadius: 5, backgroundColor: Chip.pink }} />}
-        {get + pay === 0 && <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: Corpus.cardAlt }} />}
+        {get + pay === 0 && <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: ink?.track ?? Corpus.cardAlt }} />}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={[st.legendText, { color: Corpus.income }]}>Get {compactINR(Math.round(get))}</Text>
-        <Text style={[st.legendText, { color: Chip.pink }]}>Pay {compactINR(Math.round(pay))}</Text>
+        <Text style={[st.legendText, { color: ink?.fg ?? Corpus.income }]}>Get {compactINR(Math.round(get))}</Text>
+        <Text style={[st.legendText, { color: ink?.fg ?? Chip.pink }]}>Pay {compactINR(Math.round(pay))}</Text>
       </View>
     </View>
   );
@@ -118,16 +133,18 @@ export function TwoSide({ get, pay }: { get: number; pay: number }) {
 
 // The last few months side by side, this month solid
 export function MiniBars({ values, labels, color }: { values: number[]; labels: string[]; color: string }) {
+  const ink = useInk();
+  const c = ink?.icon ?? color;
   const max = Math.max(...values, 1);
   return (
     <View style={st.bars}>
       {values.map((v, i) => (
         <View key={labels[i]} style={st.barCol}>
-          <Text style={[st.barLabel, i === values.length - 1 && { color: Corpus.text }]} numberOfLines={1}>{v > 0 ? compactINR(Math.round(v)).replace('₹', '') : ''}</Text>
+          <Text style={[st.barLabel, ink && { color: ink.fg }, i === values.length - 1 && { color: ink?.fg ?? Corpus.text, fontFamily: Font.display }]} numberOfLines={1}>{v > 0 ? compactINR(Math.round(v)).replace('₹', '') : ''}</Text>
           <View style={st.barSlot}>
-            <View style={{ width: '100%', height: `${Math.max(6, (v / max) * 100)}%`, borderRadius: 4, backgroundColor: color, opacity: i === values.length - 1 ? 1 : 0.35 }} />
+            <View style={{ width: '100%', height: `${Math.max(6, (v / max) * 100)}%`, borderRadius: 4, backgroundColor: c, opacity: i === values.length - 1 ? 1 : 0.35 }} />
           </View>
-          <Text style={st.barLabel}>{labels[i]}</Text>
+          <Text style={[st.barLabel, ink && { color: ink.fg }]}>{labels[i]}</Text>
         </View>
       ))}
     </View>
@@ -153,16 +170,18 @@ const st = StyleSheet.create({
   wrap: { gap: 10 },
   title: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text, paddingHorizontal: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { backgroundColor: Corpus.card, borderRadius: 22, padding: 14, gap: 10, minHeight: 118, borderWidth: StyleSheet.hairlineWidth, borderColor: Corpus.border },
+  tile: { borderRadius: 24, padding: 14, gap: 10, minHeight: 132, overflow: 'hidden' },
+  art: { position: 'absolute', top: -14, right: -18, transform: [{ rotate: '8deg' }] },
+  artWide: { top: -22, right: -14 },
   wide: { minHeight: 0 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  label: { flex: 1, fontSize: Type.body, fontFamily: Font.display, color: Corpus.text },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 70 },
+  label: { flexShrink: 1, fontSize: Type.label, fontFamily: Font.displayBold, color: Corpus.text },
   body: { flex: 1, justifyContent: 'flex-end' },
   wideBody: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   figure: { fontSize: Type.h2, fontFamily: Font.displayBold, color: Corpus.text, letterSpacing: -0.4, ...tabular },
   figureWide: { fontSize: Type.h1, letterSpacing: -0.6 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  status: { flexShrink: 1, fontSize: Type.small, color: Corpus.textMuted, ...tabular },
+  status: { flexShrink: 1, fontSize: Type.small, color: Corpus.textMuted, opacity: 0.85, ...tabular },
   statusOnly: { fontSize: Type.bodyLg, fontFamily: Font.display, color: Corpus.text },
   track: { height: 5, borderRadius: 3, backgroundColor: Corpus.cardAlt, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3 },

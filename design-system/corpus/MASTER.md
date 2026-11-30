@@ -546,3 +546,24 @@ From the three reference shots the user shared, kept: bright pastel tiles on the
 - Next 30 days is a receipt (the Receipt component from Insights, which now takes totalLabel and totalColor): You have, Bills due, Card dues, a dashed rule, then "Short by" in red or "Free to spend" in green, with the torn edge. The pay day and idle money tips sit under it.
 - Account rows: banks and cards show their logo on a white round badge with a ring in the account's colour when the name matches a bank (SBI, HDFC, ICICI…), else the type icon.
 - Logo list cleanup: every website in src/utils/logos.ts was checked by eye. About 45 gave Google's grey globe (government sites, some PSU and newer bank domains); they were swapped for a working brand site (TCS and Tata Tech: tata.com, HCL: hcl.com, Naukri, NTPC: ntpc.com, Titan: titan.co.in, Trent: westside.com, Grasim: adityabirla.com, ACC and Ambuja: adani.com, SBI: onlinesbi.sbi, ICICI Pru AMC: icicibank.com) or removed (they keep the initials sticker). EPF and gold bonds no longer try a logo. api/logo.js also compares each icon with Google's globe and answers 404 when it matches, so a globe never reaches the app.
+
+## People pass (30 Nov)
+
+- Hero: "All in / ₹40,000 / to pay back." (warning colour) or "coming back." (green), or "All square". The tug bar stays, with "You'll get back ₹x" and "You owe ₹y" at its two ends.
+- Open IOUs are paper slips: mint when they owe you, peach when you owe them (PastelBright). The avatar sits on a stub with a dashed tear line and notches, then "IOU from" or "IOU to", the name, "Opened 5 weeks ago" or a red tilted "Overdue" stamp, and the amount large on the right. Slips tilt slightly, alternating. Settled people keep the plain list.
+
+## Net worth pass (30 Nov)
+
+- Hero: the number gets a soft serif line under it that changes with the view: "yours, all in." (Everything), "ready to use." (Ready cash), "without the house." (Without home).
+- Old values and the jars check are one yellow sticky note ("Worth a look / 3 values are old / Bank account, Cash, SBI. Update them so this number is right.") with an "Update values" button that opens Accounts.
+- Where your wealth sits: the treemap has a `paper` option, used here: each block is the bright pastel of its colour with dark ink, 18px corners and 6px gaps, like the jar and budget tiles.
+
+## Income and Reports pass (30 Nov)
+
+Income
+- Hero: "November / ₹14,500 / came in." ("nothing in yet." at zero). The source donut only shows with two or more sources; with one it said nothing new.
+- Sources are pay slips (StreamCard `card` option): paid this month on mint paper with a tilted "Paid" stamp, ink text and an outlined "Got paid" button; not paid yet as a dashed outline card with the dark "Got paid" button, so what's still to come stands apart. "No source picked" income stays a plain row.
+
+Reports (Year report)
+- Hero: "Saved in FY 2026-27 / ₹26,335 / kept so far." ("kept." for a past year, "over." when spending beat earning).
+- Where it went is a receipt (same Receipt as Insights and Accounts): each category with its colour dot, a dotted leader, the amount and its share, the "averaged a month" line, then Total spent and the torn edge. The donut is gone from this screen.

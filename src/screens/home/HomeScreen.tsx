@@ -53,7 +53,6 @@ import { nextSip, sipInvested, sipsDueBefore, sipReminders } from '@/utils/sip';
 import { catchUp } from '@/utils/catchUp';
 import { addTransactionNow, deleteTransaction, restoreTransaction, updateTransaction } from '@/services/transactions';
 import Shortcuts, { AccountSplit, MiniBars, PaceBar, TwoSide, type Shortcut } from './components/Shortcuts';
-import LiquidJar from '@/components/charts/LiquidJar';
 import { compactINR } from '@/utils/format';
 import CatchUpCard from './components/CatchUpCard';
 import { unpaidThisMonth } from '@/utils/bills';
@@ -418,7 +417,7 @@ export default function HomeScreen() {
       figure: vaults.length ? compactINR(jarsSaved) : undefined,
       status: vaults.length === 0 ? 'Start saving for a goal' : goalShare != null ? (goalShare === 0 ? 'saved, goals at 0%' : `saved, ${goalShare < 0.01 ? 'under 1%' : `${Math.round(goalShare * 100)}%`} of goals`) : `saved in ${vaults.length} jar${vaults.length === 1 ? '' : 's'}`,
       progress: goalShare,
-      corner: vaults.length ? <LiquidJar level={Math.max(0.04, goalShare ?? 0.3)} color={Chip.yellow} width={26} height={34} /> : undefined,
+      level: vaults.length ? Math.max(0.04, goalShare ?? 0.3) : 0,
       onPress: () => router.push('/vaults' as Href),
     },
     {

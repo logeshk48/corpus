@@ -90,8 +90,9 @@ export default function IncomeStreamsScreen() {
           <>
             <View style={styles.hero}>
               <Shine />
-              <Text style={styles.label}>Came in during {monthName}</Text>
+              <Text style={styles.label}>{monthName}</Text>
               <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(totalV))}</Text>
+              <Text style={styles.soft}>{total > 0 ? 'came in.' : 'nothing in yet.'}</Text>
               {expected > 0 ? (
                 <View style={{ gap: 2 }} accessible accessibilityLabel={`${formatINR(total)} of ${formatINR(expected)} expected`}>
                   <Bullet value={total} limit={expected} color={Corpus.income} height={10} appear={t} />
@@ -104,7 +105,7 @@ export default function IncomeStreamsScreen() {
                   {total === 0 ? `Nothing yet. A usual month brings about ${formatINR(avg)}` : total >= avg ? `${formatINR(total - avg)} more than your usual ${formatINR(avg)} a month` : `${formatINR(avg - total)} below your usual ${formatINR(avg)} so far`}
                 </Text>
               ) : null}
-              {slices.length > 0 && (
+              {slices.length > 1 && (
                 <View style={styles.split}>
                   <Donut data={slices} size={112} thickness={14} track={Corpus.cardAlt}>
                     <Text style={styles.donutNum}>{slices.length}</Text>
@@ -136,16 +137,17 @@ export default function IncomeStreamsScreen() {
                 <Button label="Add the first one" icon="add" onPress={() => setAdding(true)} style={{ alignSelf: 'stretch', marginTop: 6 }} />
               </View>
             ) : (
-              <Group animate title="Sources">
-                {[
-                  ...sorted.map((s) => (
-                    <StreamCard key={s.id} color={colorOf.get(s.id)} stream={s} receivedThisMonth={received.get(s.id) ?? 0} usual={usual.get(s.id) ?? usualOf([])} onPaid={() => setPaying(s)} appear={t} onPress={() => router.push({ pathname: '/income/[id]', params: { id: s.id } })} />
-                  )),
-                  ...(unlinked > 0
-                    ? [<GroupRow key="unlinked" icon="help" color={Chip.gray} title="No source picked" subtitle="Income logged without a source" value={formatINR(unlinked)} valueColor={Corpus.text} onPress={() => router.push('/transactions' as Href)} />]
-                    : []),
-                ]}
-              </Group>
+              <View style={{ gap: 10 }}>
+                <Text style={styles.section} accessibilityRole="header">Sources</Text>
+                {sorted.map((s) => (
+                  <StreamCard key={s.id} card color={colorOf.get(s.id)} stream={s} receivedThisMonth={received.get(s.id) ?? 0} usual={usual.get(s.id) ?? usualOf([])} onPaid={() => setPaying(s)} appear={t} onPress={() => router.push({ pathname: '/income/[id]', params: { id: s.id } })} />
+                ))}
+                {unlinked > 0 && (
+                  <Group>
+                    <GroupRow icon="help" color={Chip.gray} title="No source picked" subtitle="Income logged without a source" value={formatINR(unlinked)} valueColor={Corpus.text} onPress={() => router.push('/transactions' as Href)} />
+                  </Group>
+                )}
+              </View>
             )}
             {streams.length > 0 && <Text style={styles.foot}>Tap “Got paid” when money comes in. Corpus learns what a usual month looks like for each source.</Text>}
           </>

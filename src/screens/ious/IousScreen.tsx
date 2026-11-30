@@ -1,7 +1,7 @@
-import { Button, Group, GroupRow, IconChip, Screen } from '@/components/ui';
+import { Button, Group, GroupRow, IconChip, Screen, Tap } from '@/components/ui';
 import Shine from '@/components/fx/Shine';
 import { askWeb } from '@/services/confirm';
-import { Chip, Corpus } from '@/constants/theme';
+import { Chip, Corpus, PastelBright } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
 import { useBills } from '@/hooks/useBills';
 import { useEntrance } from '@/hooks/useEntrance';
@@ -116,6 +116,30 @@ export default function IousScreen() {
     );
   };
 
+  // An open IOU as a paper slip: mint when they owe you, peach when you owe them. The avatar sits on a
+  // tear-off stub; the amount is large; an overdue one gets a red stamp.
+  const slip = (p: PersonSummary, i: number) => {
+    const owe = p.net < 0;
+    const t2 = PastelBright[owe ? 'peach' : 'mint'];
+    return (
+      <Tap key={p.key} onPress={() => setPersonKey(p.key)} scaleTo={0.98} style={[styles.slip, { backgroundColor: t2.bg, transform: [{ rotate: `${i % 2 ? 0.6 : -0.6}deg` }] }]}
+        accessibilityRole="button" accessibilityLabel={`${p.person}, ${owe ? `you owe ${formatINR(-p.net)}` : `owes you ${formatINR(p.net)}`}${p.overdue ? ', overdue' : ''}`}>
+        <View style={styles.slipStub}><Avatar name={p.person} size={40} /></View>
+        <View style={[styles.slipPerf, { borderColor: t2.icon }]} />
+        <View style={[styles.slipNotch, { top: -8 }]} />
+        <View style={[styles.slipNotch, { bottom: -8 }]} />
+        <View style={styles.slipBody}>
+          <Text style={[styles.slipLabel, { color: t2.fg }]}>{owe ? 'IOU to' : 'IOU from'}</Text>
+          <Text style={[styles.slipName, { color: t2.fg }]} numberOfLines={1}>{p.person}</Text>
+          {p.overdue
+            ? <View style={styles.stamp}><Text style={styles.stampText}>Overdue</Text></View>
+            : <Text style={[styles.slipMeta, { color: t2.fg }]}>{p.oldestOpen ? `Opened ${ageLabel(p.oldestOpen)}` : ''}</Text>}
+        </View>
+        <Text style={[styles.slipAmount, { color: t2.fg }]}>{formatINR(Math.abs(p.net))}</Text>
+      </Tap>
+    );
+  };
+
   const total = toGet + toPay;
   const net = toGet - toPay;
 
@@ -139,23 +163,25 @@ export default function IousScreen() {
             {(toGet > 0 || toPay > 0) && (
               <View style={styles.summary} accessible accessibilityLabel={`You'll get back ${formatINR(toGet)}. You owe ${formatINR(toPay)}.`}>
               <Shine />
-                <View style={styles.sides}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.sideLabel}>You’ll get back</Text>
-                    <Text style={[styles.sideValue, { color: toGet > 0 ? Corpus.income : Corpus.textMuted }]} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(getV))}</Text>
-                  </View>
-                  <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                    <Text style={styles.sideLabel}>You owe</Text>
-                    <Text style={[styles.sideValue, { color: toPay > 0 ? Corpus.warning : Corpus.textMuted }]} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(payV))}</Text>
-                  </View>
+                <View>
+                  <Text style={styles.sideLabel}>All in</Text>
+                  {net === 0 ? (
+                    <Text style={styles.headBig}>All square</Text>
+                  ) : (
+                    <>
+                      <Text style={[styles.headBig, { color: net > 0 ? Corpus.income : Corpus.warning }]} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(Math.abs(getV - payV)))}</Text>
+                      <Text style={styles.soft}>{net > 0 ? 'coming back.' : 'to pay back.'}</Text>
+                    </>
+                  )}
                 </View>
                 <View style={styles.split}>
                   {toGet > 0 && <View style={[styles.splitSeg, { flex: (toGet / total) * t + 0.001, backgroundColor: Corpus.income }]} />}
                   {toPay > 0 && <View style={[styles.splitSeg, { flex: (toPay / total) * t + 0.001, backgroundColor: Corpus.warning }]} />}
                 </View>
-                <Text style={styles.net}>
-                  {net > 0 ? `${formatINR(net)} more coming in than going out` : net < 0 ? `${formatINR(-net)} more to pay than to get` : 'It evens out'}
-                </Text>
+                <View style={styles.sides}>
+                  <Text style={[styles.net, { flex: 1 }]}>You’ll get back <Text style={[styles.sideNum, { color: Corpus.income }]}>{formatINR(toGet)}</Text></Text>
+                  <Text style={[styles.net, { textAlign: 'right' }]}>You owe <Text style={[styles.sideNum, { color: Corpus.warning }]}>{formatINR(toPay)}</Text></Text>
+                </View>
               </View>
             )}
 
@@ -170,8 +196,8 @@ export default function IousScreen() {
               </View>
             ))}
 
-            {owesYou.length > 0 && <Group animate title="Owes you">{owesYou.map(personRow)}</Group>}
-            {youOwe.length > 0 && <Group animate title="You owe">{youOwe.map(personRow)}</Group>}
+            {owesYou.length > 0 && <View style={styles.slips}><Text style={styles.section} accessibilityRole="header">Owes you</Text>{owesYou.map((p, i) => slip(p, i))}</View>}
+            {youOwe.length > 0 && <View style={styles.slips}><Text style={styles.section} accessibilityRole="header">You owe</Text>{youOwe.map((p, i) => slip(p, i))}</View>}
 
             {debts.total > 0 && (
               <Group>

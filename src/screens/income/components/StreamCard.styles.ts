@@ -3,6 +3,10 @@ import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', paddingRight: Space.md },
+  card: { borderRadius: 20, overflow: 'hidden' },
+  cardWait: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: Corpus.border, backgroundColor: Corpus.card },
+  stamp: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, borderWidth: 1.5, transform: [{ rotate: '-4deg' }], marginTop: 1 },
+  stampText: { fontSize: Type.small, fontFamily: Font.displayBold },
   row: { flex: 1, paddingVertical: 12, paddingLeft: Space.md, paddingRight: 10, gap: 4 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   middle: { flex: 1, gap: 1 },

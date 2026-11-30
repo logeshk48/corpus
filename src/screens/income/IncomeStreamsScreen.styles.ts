@@ -2,6 +2,8 @@ import { Corpus, Font, tabular, Type } from '@/constants/theme';
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
+  soft: { fontSize: Type.h1, fontFamily: Font.serif, color: Corpus.text, marginTop: -6, marginBottom: 4 },
+  section: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text, paddingHorizontal: 4 },
   skel: { backgroundColor: Corpus.card, borderRadius: 24 },
   hero: { overflow: 'hidden', backgroundColor: Corpus.card, borderRadius: 28, padding: 18, gap: 4 },
   label: { fontSize: Type.body, color: Corpus.textMuted },

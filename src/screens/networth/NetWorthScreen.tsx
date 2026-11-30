@@ -2,7 +2,7 @@ import Bullet from '@/components/charts/Bullet';
 import Shine from '@/components/fx/Shine';
 import TrendLine from '@/components/charts/TrendLine';
 import Treemap from '@/components/charts/Treemap';
-import { Button, Field, Group, IconChip, Screen, Segmented } from '@/components/ui';
+import { Button, Field, Group, IconChip, Screen, Segmented, Tap } from '@/components/ui';
 import { useEntrance } from '@/hooks/useEntrance';
 import { useTween } from '@/hooks/useTween';
 import { Ionicons } from '@expo/vector-icons';
@@ -241,6 +241,7 @@ export default function NetWorthScreen() {
                   accessibilityLabel={`${v.label}: ${formatINR(totals[view])}`}>
                   {formatINR(Math.round(totalV))}
                 </Text>
+                <Text style={styles.soft}>{view === 'total' ? 'yours, all in.' : view === 'liquid' ? 'ready to use.' : 'without the house.'}</Text>
                 {change !== null && prev ? (
                   <View style={[styles.change, { backgroundColor: change === 0 ? Corpus.cardAlt : up ? Corpus.incomeTint : Corpus.dangerTint }]}>
                     <Ionicons name={change === 0 ? 'remove' : up ? 'trending-up' : 'trending-down'} size={15} color={change === 0 ? Corpus.textMuted : up ? Corpus.income : Corpus.danger} />
@@ -261,22 +262,24 @@ export default function NetWorthScreen() {
             </View>
 
             {(old.length > 0 || !jars.ok) && (
-              <View style={styles.card}>
+              <View style={styles.sticky}>
+                <View style={styles.tape} pointerEvents="none" />
+                <Text style={styles.noteLabel}>Worth a look</Text>
                 {old.length > 0 && (
-                  <Pressable style={styles.notice} onPress={() => router.push('/accounts' as Href)} accessibilityRole="button">
-                    <Ionicons name="time" size={18} color={Corpus.warning} />
-                    <Text style={styles.noticeText}>
-                      {old.length} value{old.length > 1 ? 's are' : ' is'} old: {old.slice(0, 3).map((o) => o.label).join(', ')}{old.length > 3 ? ` and ${old.length - 3} more` : ''}. Update them so this number is right.
-                    </Text>
-                  </Pressable>
+                  <>
+                    <Text style={styles.noteTitle}>{old.length} value{old.length > 1 ? 's are' : ' is'} old</Text>
+                    <Text style={styles.noteText}>{old.slice(0, 3).map((o) => o.label).join(', ')}{old.length > 3 ? ` and ${old.length - 3} more` : ''}. Update them so this number is right.</Text>
+                  </>
                 )}
                 {!jars.ok && (
-                  <View style={styles.notice}>
-                    <Ionicons name="alert-circle" size={18} color={Corpus.warning} />
-                    <Text style={styles.noticeText}>
-                      Your jars hold {formatINR(jars.jarsTotal)} in cash, more than your cash and bank ({formatINR(jars.cash)}). Jar money lives inside your bank balance, so update your balances or take money out of a jar.
-                    </Text>
-                  </View>
+                  <Text style={[styles.noteText, old.length > 0 && { marginTop: 6 }]}>
+                    Your jars hold {formatINR(jars.jarsTotal)} in cash, more than your cash and bank ({formatINR(jars.cash)}). Jar money lives inside your bank balance, so update your balances or take money out of a jar.
+                  </Text>
+                )}
+                {old.length > 0 && (
+                  <Tap onPress={() => router.push('/accounts' as Href)} scaleTo={0.96} style={styles.noteBtn} accessibilityRole="button">
+                    <Text style={styles.noteBtnText}>Update values</Text>
+                  </Tap>
                 )}
               </View>
             )}
@@ -295,7 +298,7 @@ export default function NetWorthScreen() {
             {tree.length > 0 && (
               <View style={styles.card}>
                 <Text style={styles.cardTitle} accessibilityRole="header">Where your wealth sits</Text>
-                <Treemap items={tree} appear={t} />
+                <Treemap items={tree} appear={t} paper />
                 {concentrated && (
                   <View style={styles.notice}>
                     <Ionicons name="alert-circle" size={18} color={Corpus.warning} />

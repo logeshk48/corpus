@@ -1,7 +1,15 @@
-import { Corpus, Font, Space, tabular, Type } from '@/constants/theme';
+import { Corpus, Font, Note, Space, tabular, Type } from '@/constants/theme';
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
+  soft: { fontSize: Type.h1, fontFamily: Font.serif, color: Corpus.text, marginTop: -6, marginBottom: 4 },
+  sticky: { backgroundColor: Note.bg, borderRadius: 22, padding: 18, paddingTop: 20, gap: 4, transform: [{ rotate: '-1deg' }] },
+  tape: { position: 'absolute', top: -6, alignSelf: 'center', width: 72, height: 16, borderRadius: 3, backgroundColor: Note.tape, transform: [{ rotate: '-3deg' }] },
+  noteLabel: { fontSize: Type.small, fontFamily: Font.display, color: Note.label },
+  noteTitle: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Note.ink },
+  noteText: { fontSize: Type.body, lineHeight: 19, color: Note.sub },
+  noteBtn: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: Note.ink },
+  noteBtnText: { fontSize: Type.body, fontFamily: Font.display, color: Note.bg },
   skel: { backgroundColor: Corpus.card, borderRadius: 24 },
   hero: { overflow: 'hidden', backgroundColor: Corpus.card, borderRadius: 28, padding: 18, gap: 6 },
   heroLabel: { fontSize: Type.body, color: Corpus.textMuted },
