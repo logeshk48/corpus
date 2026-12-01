@@ -581,3 +581,10 @@ Reports (Year report)
 - Up next: tickets are paper tickets, sky for a bill, peach when it's close, mint for an SIP, with the date stub in the ticket's strong colour and white date text, the tear line in faint ink. The same Ticket shows on Invest's SIPs.
 - This week: lilac paper with the calendar drawing; the day capsules use the paper's ink (today filled with ink), the spend dots use the paper's icon colour (today orange).
 - Recent stays a plain list on a card: it's your own entries, and plain rows read fastest.
+
+## Test builds and updates (30 Nov)
+
+- Over-the-air updates: app.json has `updates.url` (the EAS project) with checks on load, and `runtimeVersion` uses the fingerprint policy, so an update only reaches builds with the same native parts; a change to native code needs a new APK. Build profiles have channels: preview, production, development.
+- `npm run ship -- "what changed"` publishes the current JavaScript to the preview channel; installed test builds download it on open and show it on the next open.
+- .github/workflows/release-apk.yml: pushing a tag like v1.0.0-beta.1 builds the preview APK on EAS and publishes it as a pre-release on the public logeshk48/corpus-app repo (secrets EXPO_TOKEN and RELEASES_TOKEN). The first build has to run on the laptop so EAS can create the signing key.
+- Preview builds auto-increment their version code, so a newer APK installs over an older one.

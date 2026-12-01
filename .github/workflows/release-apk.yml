@@ -1,0 +1,50 @@
+# Push a tag like v1.0.0-beta.1 and this builds the Android APK on Expo (EAS), then publishes it as a
+# release on the public logeshk48/corpus-app repo, so friends can download and install it from their phone.
+# The code repo stays private. Needs two repository secrets:
+#   EXPO_TOKEN      expo.dev > Account settings > Access tokens
+#   RELEASES_TOKEN  a GitHub fine-grained token with Contents: Read and write on logeshk48/corpus-app only
+# The Firebase keys come from the EAS "preview" environment (eas env:push --environment preview --path .env).
+name: Release APK
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build the APK on Expo
+        run: |
+          eas build -p android --profile preview --non-interactive --wait --json > build.json
+          echo "APK_URL=$(jq -r '.[0].artifacts.buildUrl' build.json)" >> "$GITHUB_ENV"
+
+      - name: Download it
+        run: curl -fL "$APK_URL" -o "corpus-${GITHUB_REF_NAME}.apk"
+
+      - name: Publish the release for friends
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "corpus-${GITHUB_REF_NAME}.apk" \
+            --repo logeshk48/corpus-app \
+            --title "Corpus $GITHUB_REF_NAME" \
+            --prerelease \
+            --notes "Test build of Corpus for Android.
+
+          How to install: tap the .apk file below, open it, and allow Chrome to install unknown apps when Android asks. Installing a newer version updates the app and keeps you signed in."

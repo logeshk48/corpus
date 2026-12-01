@@ -63,6 +63,14 @@
       }
     },
     "owner": "logesh48",
-    "backgroundColor": "#F2F2F7"
+    "backgroundColor": "#F2F2F7",
+    "updates": {
+      "url": "https://u.expo.dev/1d9b160b-a1da-49d9-88b6-1c5ab2731e59",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    }
   }
 }
