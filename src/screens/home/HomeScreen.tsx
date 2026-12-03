@@ -333,6 +333,17 @@ export default function HomeScreen() {
     cycleStartDay: settings.cycleStartDay,
   });
 
+  // What you spent each day of this money month so far, bills left out (they're planned, not daily spending)
+  const { start: cycleStart } = cycleBounds(new Date(), settings.cycleStartDay ?? 1);
+  const dayTotals: number[] = [];
+  for (const t of transactions) {
+    if (t.type !== 'expense' || t.category === 'bills' || t.recurringId) continue;
+    const d = new Date(t.date);
+    const i = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - cycleStart.getTime()) / 86_400_000);
+    if (i >= 0) dayTotals[i] = (dayTotals[i] ?? 0) + t.amount;
+  }
+  const spentByDay = Array.from({ length: dayTotals.length }, (_, i) => dayTotals[i] ?? 0);
+
   // Real budgets: overall month + the 3 categories closest to their limit
   const overall = overallBudget(transactions, settings.monthlyBudget);
 
@@ -570,7 +581,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <HomeHeader streak={streak.days} loggedToday={streak.loggedToday} ink={paper(moodColor).fg} />
-        <HeroCard result={safe} loading={loading || jarsLoading} onPress={() => setShowSafe(true)} />
+        <HeroCard result={safe} days={spentByDay} loading={loading || jarsLoading} onPress={() => setShowSafe(true)} />
         <View style={styles.actions}>
           <Tap style={styles.primary} onPress={() => router.push('/add' as Href)} accessibilityRole="button">
             <Ionicons name="add" size={22} color={Corpus.onGold} />
