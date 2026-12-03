@@ -97,7 +97,6 @@ export default function HeroCard({ result, days = [], loading, onPress }: HeroCa
     { k: 'today', frac: todayFrac, color: p.fg + 'A6', center: `${Math.round(Math.min(todayFrac, 9.99) * 100)}%`, label: 'Used today', value: `${formatINR(result.spentToday)} of ${formatINR(result.dailyAllowance)}` },
   ];
   const ink = { color: p.fg };
-  const size = amount.length <= 8 ? styles.amountXL : amount.length <= 10 ? styles.amountL : styles.amount;
 
   return (
     <Tap onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={`${pill}. ${over ? 'Over today by' : 'You can spend about'} ${amount} today. ${line}`} style={[styles.card, { backgroundColor: p.bg }]}>
@@ -108,7 +107,13 @@ export default function HeroCard({ result, days = [], loading, onPress }: HeroCa
           <Text style={[styles.pillText, { color: p.bg }]}>{pill}</Text>
         </View>
       </View>
-      <Text style={[size, ink, over && { color: Corpus.danger }]} numberOfLines={1}>{amount}</Text>
+      {/* the range set like a price tag: a small rupee sign, the two numbers, a soft serif "to" between them */}
+      <View style={styles.figure}>
+        <Text style={[styles.rupee, ink, over && { color: Corpus.danger }]}>₹</Text>
+        <Text style={[styles.num, ink, over && { color: Corpus.danger }]} numberOfLines={1}>{(asRange ? formatINR(low) : formatINR(Math.round(Math.abs(safeV)))).replace('₹', '')}</Text>
+        {asRange && <Text style={[styles.to, ink]}>to</Text>}
+        {asRange && <Text style={[styles.num, ink]} numberOfLines={1}>{formatINR(high).replace('₹', '')}</Text>}
+      </View>
       <Text style={[styles.voice, ink]}>{line}</Text>
 
       <View style={styles.middle}>
