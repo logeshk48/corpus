@@ -204,6 +204,9 @@ export function upcomingBills(bills: Bill[], days = 7, now: Date = new Date()) {
     .sort((a, b) => a.daysAway - b.daysAway);
 }
 
+// A loan repayment: has loan details, an end month, or EMI or loan in its name
+export const isEmi = (b: Bill) => !!b.loan || !!b.endMonth || /\b(emi|loan)\b/i.test(b.name);
+
 // ── Totals ────────────────────────────────────────────────
 
 export function monthlyBillsTotal(bills: Bill[]): number {

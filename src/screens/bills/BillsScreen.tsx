@@ -27,6 +27,7 @@ import type { Bill, NewBill } from '@/types/bill';
 import {
   dueThisMonth,
   endLabel,
+  isEmi,
   isFinished,
   isPaidThisMonth,
   isSkippedThisMonth,
@@ -50,9 +51,6 @@ import BillRow from './components/BillRow';
 import BillSheet, { BILL_TEMPLATES, type BillSheetMode } from './components/BillSheet';
 import PayBillSheet from './components/PayBillSheet';
 import { styles } from './BillsScreen.styles';
-
-// A loan repayment: has loan details, an end month, or EMI or loan in its name
-const isEmi = (b: Bill) => !!b.loan || !!b.endMonth || /\b(emi|loan)\b/i.test(b.name);
 
 const shortDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 

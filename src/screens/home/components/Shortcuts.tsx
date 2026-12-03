@@ -153,12 +153,15 @@ export function MiniBars({ values, labels, color }: { values: number[]; labels: 
 
 // Your money: where your money lives, one tap from Today. The money you have leads across the full width,
 // the four other places sit in a 2 by 2 grid under it, each with its figure and what it means.
-export default function Shortcuts({ items }: { items: Shortcut[] }) {
+export default function Shortcuts({ items, title = 'Your money', sub }: { items: Shortcut[]; title?: string; sub?: string }) {
   const [w, setW] = useState(0);
   const half = w ? Math.floor((w - 10) / 2) - 0.5 : 0; // round down: a fraction of a pixel too wide wraps the second tile
   return (
     <View style={st.wrap}>
-      <Text style={st.title} accessibilityRole="header">Your money</Text>
+      <View style={st.titleRow}>
+        <Text style={st.title} accessibilityRole="header">{title}</Text>
+        {sub ? <Text style={st.sub} numberOfLines={1}>{sub}</Text> : null}
+      </View>
       <View style={st.grid} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {half > 0 && items.map((s) => <Tile key={s.key} s={s} width={s.wide ? Math.floor(w) : half} />)}
       </View>
@@ -168,7 +171,9 @@ export default function Shortcuts({ items }: { items: Shortcut[] }) {
 
 const st = StyleSheet.create({
   wrap: { gap: 10 },
-  title: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text, paddingHorizontal: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingHorizontal: 4 },
+  title: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text },
+  sub: { flexShrink: 1, fontSize: Type.small, color: Corpus.textMuted, ...tabular },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { borderRadius: 24, padding: 14, gap: 10, minHeight: 132, overflow: 'hidden' },
   art: { position: 'absolute', top: -12, right: -22, transform: [{ rotate: '8deg' }] },

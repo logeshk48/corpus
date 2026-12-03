@@ -8,7 +8,8 @@ import { useVaults } from '@/hooks/useVaults';
 import { useBills } from '@/hooks/useBills';
 import { useIous } from '@/hooks/useIous';
 import { useAccounts } from '@/hooks/useAccounts';
-import { accountBalances, accountTotals, cardReminders, verifiedAgo } from '@/utils/accounts';
+import { accountBalances, accountTotals, cardReminders, nextCardDue, verifiedAgo } from '@/utils/accounts';
+import { loanStatus } from '@/utils/loan';
 import { moneyHealth } from '@/utils/moneyHealth';
 import { monthPlan, monthVerdict, type PlanItem } from '@/utils/monthPlan';
 import { useAssets } from '@/hooks/useAssets';
@@ -55,7 +56,8 @@ import { addTransactionNow, deleteTransaction, restoreTransaction, updateTransac
 import Shortcuts, { AccountSplit, MiniBars, PaceBar, TwoSide, type Shortcut } from './components/Shortcuts';
 import { compactINR } from '@/utils/format';
 import CatchUpCard from './components/CatchUpCard';
-import { unpaidThisMonth } from '@/utils/bills';
+import BillsCard, { type BillLine } from './components/BillsCard';
+import { dueThisMonth, isEmi, isFinished, isPaidThisMonth, isSkippedThisMonth, unpaidThisMonth } from '@/utils/bills';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import WeekCard, { weekSpend } from './components/WeekCard';
 import { upcomingBills as billsAhead } from '@/utils/bills';
@@ -391,7 +393,6 @@ export default function HomeScreen() {
   const monthThrough = now_.getDate() / new Date(now_.getFullYear(), now_.getMonth() + 1, 0).getDate();
   const budgetAhead = budgetPct !== null ? monthThrough * 100 - budgetPct : 0; // points under (positive) or over the even pace
   const liveAcc = accList.filter((a) => !a.archived);
-  const cardDue = liveAcc.filter((a) => a.type === 'credit' && a.balance > 0).sort((a, b) => b.balance - a.balance)[0];
   const incomeKey = ymKey(new Date());
   const incomeMonths = [2, 1, 0].map((k) => shiftMonth(incomeKey, -k));
   const incomeHistory = incomeMonths.map((k) => monthTotals(yearTx, k).income);
@@ -401,7 +402,7 @@ export default function HomeScreen() {
       figure: accounts.length ? formatINR(Math.round(accHave)) : undefined,
       status: accounts.length === 0 ? 'Add your cash and bank accounts' : accStale ? 'Balances look old. Tap to update' : `across ${accounts.length} account${accounts.length === 1 ? '' : 's'}`,
       tone: accStale ? 'warn' : 'normal',
-      visual: liveAcc.length ? <AccountSplit parts={liveAcc.filter((a) => a.type !== 'credit').map((a) => ({ name: a.name, amount: a.balance }))} due={cardDue ? { name: cardDue.name, amount: accTotals.cardDues } : undefined} /> : undefined,
+      visual: liveAcc.length ? <AccountSplit parts={liveAcc.filter((a) => a.type !== 'credit').map((a) => ({ name: a.name, amount: a.balance }))} /> : undefined,
       onPress: () => router.push('/accounts' as Href),
     },
     {
@@ -437,6 +438,49 @@ export default function HomeScreen() {
       status: income > 0 ? 'came in this month' : 'Nothing logged yet this month',
       visual: incomeHistory.some((v) => v > 0) ? <MiniBars values={incomeHistory} labels={incomeMonths.map((k) => monthLabel(k, 'short').split(' ')[0])} color={Chip.green} /> : undefined,
       onPress: () => router.push('/income' as Href),
+    },
+  ];
+
+  // Bills and EMIs card: EMIs, credit cards and the other bills, one row each
+  const dayMonth = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const whenDue = (days: number, d: Date) => days < 0 ? `${-days} day${days === -1 ? '' : 's'} late` : days === 0 ? 'due today' : days === 1 ? 'due tomorrow' : `due ${dayMonth(d)}`;
+  const liveBills = bills.filter((b) => b.active && !isFinished(b));
+  const emiBills = liveBills.filter(isEmi);
+  const otherBills = liveBills.filter((b) => !isEmi(b));
+  const emiLoans = emiBills.filter((b) => b.loan).map((b) => loanStatus(b.loan!, isPaidThisMonth(b) && !isSkippedThisMonth(b))).filter((x) => !x.finished);
+  const emiOwed = emiLoans.reduce((a, x) => a + x.outstanding, 0);
+  const emiNext = billsAhead(emiBills, 45)[0];
+  const otherNext = billsAhead(otherBills, 45)[0];
+  const otherMonth = otherBills.filter((b) => dueThisMonth(b)).length;
+  const otherLeft = unpaidThisMonth(otherBills);
+  const otherPaid = otherBills.filter((b) => dueThisMonth(b) && isPaidThisMonth(b)).length;
+  const cards = liveAcc.filter((a) => a.type === 'credit');
+  const cardOwed = cards.filter((a) => a.balance > 0);
+  const cardNext = cardOwed.map((a) => ({ a, d: nextCardDue(a) })).filter((x) => x.d).sort((x, y) => x.d!.daysLeft - y.d!.daysLeft)[0];
+  const cardLimit = cards.reduce((a, c) => a + (c.creditLimit ?? 0), 0);
+  const emiLeft = unpaidThisMonth(emiBills);
+  const billLines: BillLine[] = [
+    {
+      key: 'emis', label: 'EMIs and loans', icon: 'home', amount: emiLeft, empty: emiBills.length === 0,
+      sub: emiBills.length === 0 ? 'Add a loan or EMI'
+        : [emiLeft > 0 && emiNext ? `Next ${whenDue(emiNext.daysAway, emiNext.date)}` : 'Paid this month', emiOwed > 0 ? `${compactINR(Math.round(emiOwed))} still owed` : null].filter(Boolean).join(', '),
+      urgent: emiLeft > 0 && emiNext ? (emiNext.daysAway < 0 ? 'late' : emiNext.daysAway <= 1 ? 'soon' : undefined) : undefined,
+      onPress: () => router.push('/bills' as Href),
+    },
+    {
+      key: 'cards', label: 'Credit cards', icon: 'card', amount: accTotals.cardDues, empty: cards.length === 0,
+      sub: cards.length === 0 ? 'Add a credit card' : cardOwed.length === 0 ? 'Nothing to pay'
+        : [cardNext ? `Pay ${whenDue(cardNext.d!.daysLeft, cardNext.d!.due).replace('due ', 'by ')}` : 'No due date set', cardLimit > 0 ? `${Math.round((accTotals.cardDues / cardLimit) * 100)}% of limit used` : null].filter(Boolean).join(', '),
+      urgent: cardNext ? (cardNext.d!.daysLeft < 0 ? 'late' : cardNext.d!.daysLeft <= 3 ? 'soon' : undefined) : undefined,
+      onPress: () => router.push((cards.length ? '/bills' : '/accounts') as Href),
+    },
+    {
+      key: 'bills', label: 'Other bills', icon: 'receipt', amount: otherLeft, empty: otherBills.length === 0,
+      sub: otherBills.length === 0 ? 'Add rent, power, phone and the rest'
+        : otherLeft <= 0 ? `All ${otherMonth} paid this month`
+        : otherNext ? `Next ${otherNext.bill.name}, ${whenDue(otherNext.daysAway, otherNext.date)}` : `${otherMonth - otherPaid} left this month`,
+      urgent: otherLeft > 0 && otherNext ? (otherNext.daysAway < 0 ? 'late' : otherNext.daysAway <= 1 ? 'soon' : undefined) : undefined,
+      onPress: () => router.push('/bills' as Href),
     },
   ];
 
@@ -567,6 +611,7 @@ export default function HomeScreen() {
         )}
         {!loading && !yearLoading && <YourNumbers cards={numberCards} />}
         {!loading && <Shortcuts items={shortcuts} />}
+        {!loading && <BillsCard total={emiLeft + otherLeft + accTotals.cardDues} lines={billLines} onPress={() => router.push('/bills' as Href)} />}
         {needsCount > 0 && (
           <View style={styles.needsHead}>
             <Text style={styles.needsTitle} accessibilityRole="header">Needs you</Text>

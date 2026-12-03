@@ -83,6 +83,15 @@ export default function MoneyArt({ kind, t, size, level = 0.4 }: { kind: string;
             )))}
           </G>
         )}
+        {kind === 'bills' && (
+          // a receipt with a torn bottom edge
+          <G transform="rotate(6 60 60)">
+            <Path d="M28 14 L92 14 L92 100 L84 108 L76 100 L68 108 L60 100 L52 108 L44 100 L36 108 L28 100 Z" fill={WHITE} {...line} />
+            <Rect x={28} y={14} width={64} height={18} fill={t.icon} {...line} />
+            {[46, 60, 74].map((y) => <Path key={y} d={`M38 ${y} L82 ${y}`} stroke={ink} strokeWidth={2.5} strokeLinecap="round" strokeOpacity={0.35} />)}
+            <Path d="M38 88 L62 88" stroke={ink} strokeWidth={4} strokeLinecap="round" />
+          </G>
+        )}
         {kind === 'income' && (
           // a stack of coins with an arrow going up (kept to the top half so the figure stays clear)
           <G transform="translate(14 -46) scale(0.92)">
