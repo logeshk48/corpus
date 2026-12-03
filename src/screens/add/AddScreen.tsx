@@ -40,7 +40,6 @@ import TypeSwitch from './components/TypeSwitch';
 import type { TxType } from './components/TypeToggle';
 
 // Accounts are hidden for now (code kept). Set true to bring the "Paid from" picker back.
-const SHOW_ACCOUNTS = false;
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const yesterday = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1, 12); };
 
@@ -83,6 +82,8 @@ export default function AddScreen() {
   const { accounts } = useAccounts();
   const { settings } = useSettings();
   const [accountId, setAccountId] = useState(NO_ACCOUNT);
+  const [accountTouched, setAccountTouched] = useState(false);
+  const pickAccount = (id: string) => { setAccountId(id); setAccountTouched(true); };
   useEffect(() => {
     if (accountId !== NO_ACCOUNT) return;
     const def = accounts.find((a) => a.id === settings.defaultAccountId) ?? (accounts.length === 1 ? accounts[0] : undefined);
@@ -94,6 +95,12 @@ export default function AddScreen() {
   const picks = useMemo(() => frequentPicks(history, type), [history, type]);
   const suggestions = useMemo(() => noteSuggestions(history, note, type), [history, note, type]);
   const guess = useMemo(() => guessCategory(note, history, type), [history, note, type]);
+  // the account you last used for this category (food from cash, rent from the bank), until you pick one yourself
+  useEffect(() => {
+    if (accountTouched || !category) return;
+    const last = history.find((t) => t.type === type && t.category === category && t.accountId && accounts.some((a) => a.id === t.accountId));
+    if (last?.accountId) setAccountId(last.accountId);
+  }, [category, type, history, accounts, accountTouched]);
 
   const pickCategory = (id: string) => { setCategory(id); setCategoryTouched(true); };
   const changeNote = (text: string) => {
@@ -113,7 +120,12 @@ export default function AddScreen() {
   const isValid = amt > 0 && category !== null;
 
   const handleTypeChange = (t: TxType) => { setType(t); setCategory(null); setCategoryTouched(false); setStreamId(NO_STREAM); };
-  const handleStreamChange = (id: string, stream?: IncomeStream) => { setStreamId(id); if (stream) setCategory(stream.type); };
+  // picking a source also picks the account it's paid into (salary → HDFC), unless you chose one yourself
+  const handleStreamChange = (id: string, stream?: IncomeStream) => {
+    setStreamId(id);
+    if (stream) setCategory(stream.type);
+    if (stream?.accountId && !accountTouched && accounts.some((a) => a.id === stream.accountId)) setAccountId(stream.accountId);
+  };
   const amountRef = useRef<TextInput>(null);
 
   // Pasted bank SMS / receipt → fill the form (you still check and tap Save)
@@ -153,7 +165,7 @@ export default function AddScreen() {
       setTimeout(() => {
         setSaved(false);
         setAmount(''); setCategory(null); setCategoryTouched(false); setNote('');
-        setDay(new Date()); setEarlier(false); setStreamId(NO_STREAM);
+        setDay(new Date()); setEarlier(false); setStreamId(NO_STREAM); setAccountTouched(false);
       }, 900);
       if (params.first) setTimeout(() => router.replace('/' as Href), 900); // first entry done → straight to Home
     } catch (e) {
@@ -235,6 +247,10 @@ export default function AddScreen() {
           </View>
           {earlier && <Animated.View entering={FadeIn.duration(200)}><DayStepper label="Day" value={day} onChange={setDay} /></Animated.View>}
 
+          {/* cash or bank: where the money came from, so that balance moves with it */}
+          <AccountPicker accounts={accounts} value={accountId} onChange={pickAccount}
+            label={type === 'income' ? 'Received in' : 'Paid from'} only={type === 'income' ? ['cash', 'bank', 'wallet'] : undefined} />
+
           {suggestions.length > 0 ? <QuickChips items={suggestions} type={type} onPick={applyChip} />
             : amount === '' && picks.length > 0 ? <QuickChips items={picks} type={type} onPick={applyChip} /> : null}
 
@@ -243,7 +259,6 @@ export default function AddScreen() {
             <Text style={[s.small, { textAlign: 'center' }]}>Picked {findCategory(type, guess!.category)?.label} {guess!.source === 'history' ? 'from your past entries' : 'from what you typed'}. Tap another to change it.</Text>
           )}
           {type === 'income' && <StreamPicker value={streamId} onChange={handleStreamChange} />}
-          {SHOW_ACCOUNTS && accounts.length > 0 && <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} />}
         </ScrollView>
 
         <View style={[s.bottom, { paddingBottom: TAB_BAR_SPACE + Math.max(insets.bottom, 10) - 6 }]}>

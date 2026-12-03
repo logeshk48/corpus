@@ -159,9 +159,9 @@ export default function IncomeStreamsScreen() {
           stream={paying}
           usual={usual.get(paying.id) ?? usualOf([])}
           onClose={() => setPaying(null)}
-          onSave={async (amount, date, note) => {
+          onSave={async (amount, date, note, accountId) => {
             try {
-              await logPaid(paying, amount, date, note, settings.defaultAccountId);
+              await logPaid(paying, amount, date, note, accountId);
               setPaying(null);
               showToast({ message: `${formatINR(amount)} from ${paying.name} added`, celebrate: true });
             } catch (e) {

@@ -6,6 +6,7 @@ export type IncomeStream = {
   type: StreamType;
   fixed?: boolean;           // true = the same amount every month. Default: it varies (most salaries with incentives, freelance, clients)
   expectedMonthly?: number;  // fixed: the monthly amount. Varying: only a starting guess until real payments teach the usual range
+  accountId?: string;        // the account this money is paid into (salary into HDFC): "Got paid" adds it there
 };
 
 export type NewIncomeStream = Omit<IncomeStream, 'id'>;

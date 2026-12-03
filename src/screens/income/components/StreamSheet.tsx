@@ -1,4 +1,6 @@
+import AccountPicker, { NO_ACCOUNT } from '@/components/AccountPicker';
 import { Button, Choice, Field, Sheet } from '@/components/ui';
+import { useAccounts } from '@/hooks/useAccounts';
 import { STREAM_TYPES, type IncomeStream, type NewIncomeStream, type StreamType } from '@/types/incomeStream';
 import { Corpus, Type } from '@/constants/theme';
 import { useState } from 'react';
@@ -15,6 +17,8 @@ export default function StreamSheet({ stream, onClose, onSave, onDelete }: {
   const [type, setType] = useState<StreamType>(stream?.type ?? 'salary');
   const [fixed, setFixed] = useState<'varies' | 'fixed'>(stream?.fixed ? 'fixed' : 'varies');
   const [expected, setExpected] = useState(stream?.expectedMonthly ? String(stream.expectedMonthly) : '');
+  const { accounts } = useAccounts();
+  const [accountId, setAccountId] = useState(stream?.accountId ?? NO_ACCOUNT);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const n = expected.trim() === '' ? undefined : Number(expected);
@@ -26,7 +30,7 @@ export default function StreamSheet({ stream, onClose, onSave, onDelete }: {
     if (!name.trim() || busy) return;
     if (isFixed && !(n !== undefined && Number.isFinite(n) && n > 0)) return;
     setBusy(true);
-    try { await onSave({ name: name.trim(), type, fixed: isFixed, expectedMonthly: isFixed ? n : stream?.expectedMonthly }); } finally { setBusy(false); }
+    try { await onSave({ name: name.trim(), type, fixed: isFixed, expectedMonthly: isFixed ? n : stream?.expectedMonthly, accountId: accountId || undefined }); } finally { setBusy(false); }
   };
 
   return (
@@ -50,6 +54,7 @@ export default function StreamSheet({ stream, onClose, onSave, onDelete }: {
         value={fixed}
         onChange={setFixed}
       />
+      <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} label="Paid into" only={['bank', 'wallet', 'cash']} />
       {isFixed ? (
         <Field money label="Amount a month" value={expected} onChangeText={(t) => setExpected(t.replace(/[^0-9]/g, ''))} placeholder="50,000"
           error={bad ? 'Enter the monthly amount' : undefined} hint="Shows how much is still to come each month." />

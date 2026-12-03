@@ -22,7 +22,6 @@ import StreamPicker, { NO_STREAM } from '@/components/StreamPicker';
 import AccountPicker, { NO_ACCOUNT } from '@/components/AccountPicker';
 
 // Accounts are hidden for now (code kept). Set true to bring the "Paid from" picker back.
-const SHOW_ACCOUNTS = false;
 import { useAccounts } from '@/hooks/useAccounts';
 import type { IncomeStream } from '@/types/incomeStream';
 import { styles } from './EditTransactionScreen.styles';
@@ -192,7 +191,7 @@ export default function EditTransactionScreen() {
             </View>
           )}
 
-          {SHOW_ACCOUNTS && accounts.length > 0 && (
+          {accounts.length > 0 && (
             <View style={form.block}>
               <Text style={form.blockTitle}>{type === 'expense' ? 'Paid from' : 'Received in'}</Text>
               <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} />

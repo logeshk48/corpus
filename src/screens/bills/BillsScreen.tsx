@@ -1,12 +1,15 @@
 import Bullet from '@/components/charts/Bullet';
 import Shine from '@/components/fx/Shine';
 import { Button, Group, IconChip, Screen, Tap } from '@/components/ui';
+import { useIous } from '@/hooks/useIous';
+import { ageLabel, byPerson } from '@/utils/iou';
+import DueRow from './components/DueRow';
 import { useSettings } from '@/hooks/useSettings';
 import { subscriptionRadar } from '@/utils/subscriptions';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useEntrance } from '@/hooks/useEntrance';
 import { useTween } from '@/hooks/useTween';
-import { accountBalances, accountTotals } from '@/utils/accounts';
+import { accountBalances, accountTotals, nextCardDue } from '@/utils/accounts';
 import { Chip, Corpus, Pastel } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
 import { useBills } from '@/hooks/useBills';
@@ -40,13 +43,16 @@ import { formatINR } from '@/utils/format';
 import { loanStatus } from '@/utils/loan';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import BillCalendar from './components/BillCalendar';
 import BillRow from './components/BillRow';
 import BillSheet, { BILL_TEMPLATES, type BillSheetMode } from './components/BillSheet';
 import PayBillSheet from './components/PayBillSheet';
 import { styles } from './BillsScreen.styles';
+
+// A loan repayment: has loan details, an end month, or EMI or loan in its name
+const isEmi = (b: Bill) => !!b.loan || !!b.endMonth || /\b(emi|loan)\b/i.test(b.name);
 
 const shortDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -77,6 +83,7 @@ export default function BillsScreen() {
   const router = useRouter();
   const { showToast } = useToast();
   const { bills, loading } = useBills();
+  const { ious } = useIous();
   const { transactions: yearTx } = useTransactions('last12Months');
   const [mode, setMode] = useState<BillSheetMode>(null);
   const [paying, setPaying] = useState<Bill | null>(null);
@@ -101,15 +108,14 @@ export default function BillsScreen() {
   const totalOwed = loans.reduce((s, st) => s + st.outstanding, 0);
   const interestAhead = loans.reduce((s, st) => s + st.interestRemaining, 0);
 
-  // ── Sections ──
+  // ── EMIs and loans apart from the other bills ──
+  const emis = bills.filter(isEmi);
+  const others = bills.filter((b) => !isEmi(b));
+
+  // ── Finished and paused, at the bottom ──
   const active = bills.filter((b) => b.active && !isFinished(b));
   const completed = bills.filter((b) => isFinished(b));
   const attention = active.filter((b) => needsAmount(b));
-  const unpaidDue = active.filter((b) => dueThisMonth(b) && !isPaidThisMonth(b) && !needsAmount(b));
-  const thisWeek = unpaidDue.filter((b) => nextDue(b).daysAway <= 7);
-  const laterThisMonth = unpaidDue.filter((b) => nextDue(b).daysAway > 7);
-  const paid = active.filter((b) => dueThisMonth(b) && isPaidThisMonth(b));
-  const later = active.filter((b) => !dueThisMonth(b));
   const paused = bills.filter((b) => !b.active && !isFinished(b));
 
   const openBill = (b: Bill) => router.push(`/bill/${b.id}` as Href);
@@ -180,6 +186,45 @@ export default function BillsScreen() {
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const rail = thisMonthBills(bills, now);
   const maxAmt = Math.max(...rail.map((r) => r.bill.amount), 1);
+
+  // where a bill stands this month, its button, and its place in its section (due first, then later, then paid)
+  const statusOf = (b: Bill): { text: string; color?: string; icon?: string } => {
+    const n = nextDue(b);
+    if (dueThisMonth(b) && isPaidThisMonth(b)) {
+      return isSkippedThisMonth(b) ? { text: `Skipped. Next ${shortDate(n.date)}`, icon: 'remove-circle-outline' } : { text: `Paid. Next ${shortDate(n.date)}`, color: Corpus.income, icon: 'checkmark-circle' };
+    }
+    if (dueThisMonth(b)) {
+      const d = n.daysAway;
+      return { text: `${whenText(d)}, ${shortDate(n.date)}`, color: d < 0 ? Corpus.danger : d <= 1 ? Corpus.warning : undefined, icon: d < 0 ? 'alert-circle' : d <= 1 ? 'time' : undefined };
+    }
+    return { text: `Next ${shortDate(n.date)}` };
+  };
+  const isUnpaid = (b: Bill) => dueThisMonth(b) && !isPaidThisMonth(b);
+  const rank = (b: Bill) => (isUnpaid(b) ? nextDue(b).daysAway : dueThisMonth(b) ? 5000 : 1000 + nextDue(b).daysAway);
+  const billRow = (b: Bill) => (
+    <BillRow key={b.id} bill={b} status={statusOf(b)} onOpen={() => openBill(b)}
+      action={isUnpaid(b) ? { label: 'Pay', filled: nextDue(b).daysAway <= 1, onPress: () => setPaying(b) } : undefined} />
+  );
+  const live = (b: Bill) => b.active && !isFinished(b) && !needsAmount(b);
+  const emiRows = emis.filter(live).sort((x, y) => rank(x) - rank(y));
+  const otherRows = others.filter(live).sort((x, y) => rank(x) - rank(y));
+
+  // credit card dues and money you borrowed from people, next to the bills
+  const cardDues = accountBalances(accounts, yearTx).filter((a) => a.type === 'credit' && a.balance > 0);
+  const cardTotal = cardDues.reduce((t2, a) => t2 + a.balance, 0);
+  const borrowed = byPerson(ious).filter((p) => p.open.length > 0 && p.net < 0);
+  const borrowedTotal = borrowed.reduce((t2, p) => t2 - p.net, 0);
+
+  const section = (title: string, meta: string, rows: ReactNode[]) =>
+    rows.length > 0 && (
+      <View style={{ gap: 8 }}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
+          <Text style={styles.sectionMeta}>{meta}</Text>
+        </View>
+        <Group animate>{rows}</Group>
+      </View>
+    );
 
   const group = (
     title: string,
@@ -321,20 +366,31 @@ export default function BillsScreen() {
             {group('Needs your amount', attention,
               (b) => ({ text: `Due ${shortDate(nextDue(b).date)}. Enter this month’s amount`, color: Corpus.warning, icon: 'create' }),
               (b) => ({ label: 'Enter', filled: true, onPress: () => setPaying(b) }))}
-            {group('Due this week', thisWeek,
-              (b) => { const d = nextDue(b).daysAway; return { text: `${whenText(d)}, ${shortDate(nextDue(b).date)}`, color: d < 0 ? Corpus.danger : d <= 1 ? Corpus.warning : undefined, icon: d < 0 ? 'alert-circle' : d <= 1 ? 'time' : undefined }; },
-              (b) => ({ label: 'Pay', filled: nextDue(b).daysAway <= 1, onPress: () => setPaying(b) }))}
-            {group('Later this month', laterThisMonth,
-              (b) => ({ text: `${whenText(nextDue(b).daysAway)}, ${shortDate(nextDue(b).date)}` }),
-              (b) => ({ label: 'Pay', onPress: () => setPaying(b) }))}
+
+            {/* one section per kind of payment, each row with where it stands this month */}
+            {section('EMIs and loans', `${formatINR(monthlyBillsTotal(emis))} a month${totalOwed > 0 ? `, ${formatINR(Math.round(totalOwed))} still owed` : ''}`, emiRows.map(billRow))}
+            {section('Credit cards', `${formatINR(Math.round(cardTotal))} to pay`, cardDues.map((a) => {
+              const d = nextCardDue(a);
+              const used = a.creditLimit ? Math.round((a.balance / a.creditLimit) * 100) : null;
+              return (
+                <DueRow key={a.id} date={d?.due} daysLeft={d?.daysLeft} icon="card" title={a.name}
+                  sub={[d ? (d.daysLeft < 0 ? `Was due ${shortDate(d.due)}` : d.daysLeft === 0 ? 'Pay today' : `Pay by ${shortDate(d.due)}`) : 'No due date set', used !== null ? `${used}% of limit used` : null].filter(Boolean).join(', ')}
+                  amount={formatINR(Math.round(a.balance))} amountSub="to pay" onPress={() => router.push('/accounts' as Href)} />
+              );
+            }))}
+            {section('Money you borrowed', `${formatINR(Math.round(borrowedTotal))} to repay`, borrowed.map((p) => {
+              const due = p.open.filter((i) => i.direction === 'borrowed' && i.dueDate).map((i) => new Date(i.dueDate!)).sort((x, y) => x.getTime() - y.getTime())[0];
+              const days = due ? Math.round((new Date(due.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86_400_000) : undefined;
+              return (
+                <DueRow key={p.key} date={due} daysLeft={p.overdue ? -1 : days} icon="person" title={p.person}
+                  sub={p.overdue ? 'Overdue' : due ? `Pay back by ${shortDate(due)}` : p.oldestOpen ? `Borrowed ${ageLabel(p.oldestOpen)}` : 'Borrowed'}
+                  amount={formatINR(Math.round(-p.net))} amountSub="to repay" onPress={() => router.push('/ious' as Href)} />
+              );
+            }))}
+            {section('Other bills', `${formatINR(monthlyBillsTotal(others))} a month`, otherRows.map(billRow))}
 
             <BillCalendar bills={bills} onOpen={openBill} onPay={setPaying} />
 
-            {group('Paid this month', paid, (b) =>
-              isSkippedThisMonth(b)
-                ? { text: `Skipped. Next ${shortDate(nextDue(b).date)}`, icon: 'remove-circle-outline' }
-                : { text: `Paid. Next ${shortDate(nextDue(b).date)}`, color: Corpus.income, icon: 'checkmark-circle' })}
-            {group('Coming later', later, (b) => ({ text: `Next ${shortDate(nextDue(b).date)}` }))}
             {group('Finished', completed, (b) => ({ text: `All payments done. Last one ${endLabel(b)}`, color: Corpus.income, icon: 'checkmark-done' }))}
             {group('Paused', paused, () => ({ text: 'Paused. Not recorded or kept aside', icon: 'pause' }))}
 

@@ -153,9 +153,9 @@ export default function StreamEditScreen() {
           stream={stream}
           usual={usual}
           onClose={() => setPaying(false)}
-          onSave={async (amount, date, note) => {
+          onSave={async (amount, date, note, accountId) => {
             try {
-              await logPaid(stream, amount, date, note, settings.defaultAccountId);
+              await logPaid(stream, amount, date, note, accountId);
               setPaying(false);
               showToast({ message: `${formatINR(amount)} from ${stream.name} added`, celebrate: true });
             } catch (e) {

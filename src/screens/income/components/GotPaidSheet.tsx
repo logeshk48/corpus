@@ -1,4 +1,7 @@
+import AccountPicker, { NO_ACCOUNT } from '@/components/AccountPicker';
 import { Button, Field, Sheet } from '@/components/ui';
+import { useAccounts } from '@/hooks/useAccounts';
+import { useSettings } from '@/hooks/useSettings';
 import { Corpus, Font, tabular, Type } from '@/constants/theme';
 import type { IncomeStream } from '@/types/incomeStream';
 import { formatINR } from '@/utils/format';
@@ -10,8 +13,14 @@ const DAY = 86_400_000;
 
 // "Got paid": type what came in from this source. Amounts from your own history are one tap away.
 export default function GotPaidSheet({ stream, usual, onClose, onSave }: {
-  stream: IncomeStream; usual: Usual; onClose: () => void; onSave: (amount: number, date: Date, note?: string) => Promise<void>;
+  stream: IncomeStream; usual: Usual; onClose: () => void; onSave: (amount: number, date: Date, note: string | undefined, accountId: string | undefined) => Promise<void>;
 }) {
+  const { accounts } = useAccounts();
+  const { settings } = useSettings();
+  // the source's own account first (salary → HDFC), else your default account
+  const start = [stream.accountId, settings.defaultAccountId].find((id) => id && accounts.some((a) => a.id === id && a.type !== 'credit')) ?? NO_ACCOUNT;
+  const [acc, setAcc] = useState<string | null>(null);
+  const accountId = acc ?? start;
   const [amount, setAmount] = useState(stream.fixed && stream.expectedMonthly ? String(stream.expectedMonthly) : '');
   const [daysAgo, setDaysAgo] = useState(0);
   const [note, setNote] = useState('');
@@ -29,7 +38,7 @@ export default function GotPaidSheet({ stream, usual, onClose, onSave }: {
     setTried(true);
     if (!ok || busy) return;
     setBusy(true);
-    try { await onSave(value, new Date(Date.now() - daysAgo * DAY), note.trim() || undefined); } finally { setBusy(false); }
+    try { await onSave(value, new Date(Date.now() - daysAgo * DAY), note.trim() || undefined, accountId || undefined); } finally { setBusy(false); }
   };
 
   return (
@@ -76,6 +85,7 @@ export default function GotPaidSheet({ stream, usual, onClose, onSave }: {
           ))}
         </View>
       </View>
+      <AccountPicker accounts={accounts} value={accountId} onChange={setAcc} label="Goes into" only={['bank', 'wallet', 'cash']} />
       <Field label="Note" hint="Optional" value={note} onChangeText={setNote} placeholder="October invoice" maxLength={40} />
     </Sheet>
   );
