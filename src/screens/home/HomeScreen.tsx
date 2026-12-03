@@ -470,7 +470,7 @@ export default function HomeScreen() {
     {
       key: 'cards', label: 'Credit cards', icon: 'card', amount: accTotals.cardDues, empty: cards.length === 0,
       sub: cards.length === 0 ? 'Add a credit card' : cardOwed.length === 0 ? 'Nothing to pay'
-        : [cardNext ? `Pay ${whenDue(cardNext.d!.daysLeft, cardNext.d!.due).replace('due ', 'by ')}` : 'No due date set', cardLimit > 0 ? `${Math.round((accTotals.cardDues / cardLimit) * 100)}% of limit used` : null].filter(Boolean).join(', '),
+        : [cardNext ? (cardNext.d!.daysLeft < 0 ? `Was due ${dayMonth(cardNext.d!.due)}` : cardNext.d!.daysLeft === 0 ? 'Pay today' : `Pay by ${dayMonth(cardNext.d!.due)}`) : 'No due date set', cardLimit > 0 ? `${Math.round((accTotals.cardDues / cardLimit) * 100)}% of limit used` : null].filter(Boolean).join(', '),
       urgent: cardNext ? (cardNext.d!.daysLeft < 0 ? 'late' : cardNext.d!.daysLeft <= 3 ? 'soon' : undefined) : undefined,
       onPress: () => router.push((cards.length ? '/bills' : '/accounts') as Href),
     },
@@ -603,12 +603,6 @@ export default function HomeScreen() {
             onPill={(id) => router.push(`/category/${id}?month=${nowKey}` as Href)}
           />
         )}
-        {!loading && !yearLoading && challenge && challengeState && (
-          <ChallengeCard c={challenge} st={challengeState} compact onPress={() => router.push('/challenges' as Href)} />
-        )}
-        {!loading && !yearLoading && !challenge && (
-          <ChallengeInvite onPress={() => router.push('/challenges' as Href)} />
-        )}
         {!loading && !yearLoading && <YourNumbers cards={numberCards} />}
         {!loading && <Shortcuts items={shortcuts} />}
         {!loading && <BillsCard total={emiLeft + otherLeft + accTotals.cardDues} lines={billLines} onPress={() => router.push('/bills' as Href)} />}
@@ -673,6 +667,13 @@ export default function HomeScreen() {
               <TransactionRow key={tx.id} tx={tx} withDay onPress={() => router.push({ pathname: '/edit/[id]', params: { id: tx.id } })} />
             ))}
           </Group>
+        )}
+        {/* challenges are a nice extra, so they wait at the very end */}
+        {!loading && !yearLoading && challenge && challengeState && (
+          <ChallengeCard c={challenge} st={challengeState} compact onPress={() => router.push('/challenges' as Href)} />
+        )}
+        {!loading && !yearLoading && !challenge && (
+          <ChallengeInvite onPress={() => router.push('/challenges' as Href)} />
         )}
       </Animated.ScrollView>
       {/* iOS-style compact title: fades in once the big "Today" scrolls away */}

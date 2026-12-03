@@ -121,12 +121,31 @@ const PASTEL_DARK: typeof PASTEL_LIGHT = {
   rose: { bg: '#3A1824', fg: '#FFCCDA', icon: '#FF7FA3' },
 };
 export const Pastel = isDark ? PASTEL_DARK : PASTEL_LIGHT;
-// Bright pastel tiles that stay light in dark mode too (jar tiles, sticky notes): light paper, dark ink
-export const PastelBright = PASTEL_LIGHT;
+// Paper tiles (Your money, jars, reminders, bands): light pastel paper with deep ink in light theme,
+// deep tinted paper with soft light ink in dark theme. Same six names, so every tile keeps its colour.
+export const PastelBright = isDark ? PASTEL_DARK : PASTEL_LIGHT;
+// Stickers drawn on the tiles keep white paper and a dark outline in both themes, so they read as stickers
+export const StickerInk = '#16131F';
 export type PastelName = keyof typeof PASTEL_LIGHT;
 
-// A sticky note (For you tips): the same yellow paper in both themes, with its own ink
-export const Note = { bg: '#FFE27A', ink: '#1A1400', sub: '#3D3300', label: '#6B5200', tape: 'rgba(255,255,255,0.55)' };
+// Bills and EMIs card: deep ink paper, a colour no other card uses, so money you must pay stands apart
+// from the pastel tiles. One soft tint per kind of payment, all readable on the ink (≥ 4.5:1).
+const BILLS_LIGHT = {
+  bg: '#1E2A47', edge: '#1E2A47', fg: '#F4F6FB', sub: '#B4BED6', line: 'rgba(255,255,255,0.12)',
+  emis: '#A9BBFF', cards: '#FFB896', bills: '#86DCCD', paid: '#86E3AE',
+  late: '#FF948B', soon: '#FFD27A', pillInk: '#141C30', sticker: '#141C30',
+};
+const BILLS_DARK: typeof BILLS_LIGHT = {
+  bg: '#141B2E', edge: '#26314F', fg: '#EEF1F8', sub: '#A3AECA', line: 'rgba(255,255,255,0.09)',
+  emis: '#97ABFF', cards: '#FFAA85', bills: '#74D2C2', paid: '#74DCA0',
+  late: '#FF8A80', soon: '#FFCB66', pillInk: '#0D1322', sticker: '#0D1322',
+};
+export const BillsInk = isDark ? BILLS_DARK : BILLS_LIGHT;
+
+// A sticky note (For you tips, challenges): yellow paper in light theme, deep amber paper in dark theme
+const NOTE_LIGHT = { bg: '#FFE27A', ink: '#1A1400', sub: '#3D3300', label: '#6B5200', tape: 'rgba(255,255,255,0.55)' };
+const NOTE_DARK: typeof NOTE_LIGHT = { bg: '#2E2608', ink: '#FFE9A3', sub: '#E6D38F', label: '#F5C842', tape: 'rgba(255,226,122,0.14)' };
+export const Note = isDark ? NOTE_DARK : NOTE_LIGHT;
 // Marker-pen highlight behind one number in a sentence: a fact, good news, or worth a look
 export const Marker = { fact: 'rgba(168,151,255,0.38)', good: 'rgba(48,209,88,0.32)', look: 'rgba(255,159,10,0.34)' };
 

@@ -1,5 +1,5 @@
 import Jarvy from '@/components/fx/Jarvy';
-import { Corpus, PastelBright } from '@/constants/theme';
+import { Corpus, isDark, PastelBright, StickerInk } from '@/constants/theme';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
@@ -10,7 +10,8 @@ type Tone = { bg: string; fg: string; icon: string };
 // and a dark ink outline, peeking in from the tile's corner. Drawn in code, nothing to load.
 export default function MoneyArt({ kind, t, size, level = 0.4 }: { kind: string; t: Tone; size: number; level?: number }) {
   if (kind === 'jars') return <Jarvy mood={level >= 0.99 ? 'happy' : level > 0.05 ? 'calm' : 'sleepy'} level={Math.max(0.06, level)} color={t.icon} size={size * 0.8} />;
-  const ink = t.fg;
+  // light theme: the tile's own deep ink; dark theme: the tile ink is light, so outlines go near-black
+  const ink = isDark ? StickerInk : t.fg;
   const line = { stroke: ink, strokeWidth: 2.5, strokeLinejoin: 'round' as const };
   return (
     <View aria-hidden pointerEvents="none">
