@@ -1,84 +1,46 @@
-import Jarvy, { type JarvyMood } from '@/components/fx/Jarvy';
-import Shine from '@/components/fx/Shine';
 import { Tap } from '@/components/ui';
+import { Corpus, PastelBright } from '@/constants/theme';
 import { useEntrance } from '@/hooks/useEntrance';
 import { useTween } from '@/hooks/useTween';
-import { Corpus, Font, Type } from '@/constants/theme';
 import { formatINR } from '@/utils/format';
 import type { SafeToSpendResult } from '@/utils/safeToSpend';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-
-const APressable = Animated.createAnimatedComponent(Pressable);
+import { Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { styles } from './HeroCard.styles';
 
-const STATUS_COLOR = {
-  ok: Corpus.gold,
-  tight: Corpus.warning,
-  over: Corpus.danger,
-};
-const MONEY_COLOR = { ok: Corpus.income, tight: Corpus.warning, over: Corpus.danger };
+// Today's hero, built from the reference cards: bright pastel paper, the big number up top,
+// two concentric rings (money left outside, month left inside) with key rows beside them,
+// a dark status pill, and pips for the last days: filled when you stayed under your daily amount.
 
-// The month as a strip of small wins: one box per day of your money month. A day you stayed under
-// your daily amount fills green, a day you went over fills amber, today is outlined, days ahead are empty.
-// The boxes light up one by one when the card arrives.
-type DayMark = 'win' | 'over' | 'none';
-function DayStrip({ days, today, marks, t }: { days: number; today: number; marks: DayMark[]; t: number }) {
-  const lit = Math.floor(t * Math.max(0, today - 1));
+type Status = 'ok' | 'tight' | 'over';
+const PAPER: Record<Status, keyof typeof PastelBright> = { ok: 'peach', tight: 'butter', over: 'rose' };
+// Three separate rings, all in the card's own colour family: deep ink, the bright tone, and a soft ink.
+function Ring({ frac, t, color, track, center, unit }: { frac: number; t: number; color: string; track: string; center: string; unit?: string }) {
+  const S = 92, c = S / 2, w = 10, r = c - w / 2 - 1, len = 2 * Math.PI * r;
+  const v = Math.min(1, Math.max(0, frac)) * t;
   return (
-    <View style={styles.strip} accessible accessibilityLabel={`Day ${today} of ${days}. ${marks.filter((m) => m === 'win').length} days under your daily amount, ${marks.filter((m) => m === 'over').length} over`}>
-      {Array.from({ length: days }, (_, i) => {
-        const now = i === today - 1;
-        const m = i < lit ? marks[i] ?? 'none' : 'none';
-        return <View key={i} style={[styles.day, m === 'win' && styles.dayWin, m === 'over' && styles.dayOver, now && styles.dayNow]} />;
-      })}
+    <View style={styles.ring}>
+      <Svg width={S} height={S} aria-hidden>
+        <Circle cx={c} cy={c} r={r} fill="none" stroke={track} strokeWidth={w} />
+        {v > 0.004 && <Circle cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${len * v} ${len}`} transform={`rotate(-90 ${c} ${c})`} />}
+      </Svg>
+      <View style={styles.ringIn} pointerEvents="none">
+        <Text style={[styles.ringValue, { color }]} numberOfLines={1}>{center}</Text>
+        {unit ? <Text style={[styles.ringUnit, { color }]}>{unit}</Text> : null}
+      </View>
     </View>
   );
 }
 
-// One short line in Corpus's voice: hype when it's going well, a gentle roast when it isn't
-function voice(status: 'ok' | 'tight' | 'over', ahead: number, streak: number, tomorrow: number) {
-  if (status === 'over') return `Oops, today got away. Tomorrow resets to ${formatINR(tomorrow)} a day.`;
-  if (status === 'tight') return 'Easy now. Most of today\'s money is spoken for.';
-  if (streak >= 3) return `${streak} days in a row under your limit. Keep the streak.`;
-  if (ahead >= 50) return `Look at you, ${formatINR(ahead)} ahead of plan.`;
-  return 'Steady. Spend like this and the month works out.';
+// One short line in Corpus's voice
+function voice(status: Status, ahead: number, streak: number, tomorrow: number) {
+  if (status === 'over') return `Tomorrow resets to ${formatINR(tomorrow)} a day.`;
+  if (status === 'tight') return 'Most of today is spent. Go easy.';
+  if (streak >= 3) return `${streak} days in a row under your limit.`;
+  if (ahead >= 50) return `${formatINR(ahead)} ahead of an even month.`;
+  return 'Spend like this and the month works out.';
 }
-
-// The amount has the card's width, so a long range ("₹1,230–1,510") gets a smaller size instead of being cut off
-const amountSize = (a: string) => (a.length <= 7 ? Type.entry : a.length <= 9 ? Type.amount : Type.h1);
-
-
-// The card sits on a solid edge in the status colour and sinks into it under your finger,
-// like pressing a real button. No blur, no glow: a flat, hard edge.
-const EDGE = 6;
-function Press({ onPress, edge, label, children }: { onPress: () => void; edge: string; label: string; children: React.ReactNode }) {
-  const reduce = useReducedMotion();
-  const y = useSharedValue(0);
-  const sink = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  return (
-    <View style={styles.wrap}>
-      <View style={[styles.edge, { backgroundColor: edge }]} />
-      <APressable
-        onPress={onPress}
-        onPressIn={() => { if (!reduce) y.value = withTiming(EDGE - 1, { duration: 70 }); }}
-        onPressOut={() => { y.value = withSpring(0, { damping: 14, stiffness: 320 }); }}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        style={[styles.card, styles.cardCol, sink]}
-      >
-        {children}
-      </APressable>
-    </View>
-  );
-}
-
-const PILL = {
-  ok: { text: 'On track', bg: Corpus.incomeTint, fg: Corpus.income },
-  tight: { text: 'Go easy', bg: Corpus.warningTint, fg: Corpus.warning },
-  over: { text: 'Over today', bg: Corpus.dangerTint, fg: Corpus.danger },
-};
 
 type HeroCardProps = {
   result: SafeToSpendResult;
@@ -88,125 +50,93 @@ type HeroCardProps = {
 };
 
 export default function HeroCard({ result, days = [], loading, onPress }: HeroCardProps) {
-  const t = useEntrance(900, loading ? 0 : 1);
+  const t = useEntrance(1000, loading ? 0 : 1);
   // Counts up on arrival, then rolls from old to new whenever it changes (e.g. right after you log a spend)
   const safeV = useTween(loading || result.status === 'noData' ? 0 : result.safeToday);
-  if (loading) {
-    return (
-      <View style={[styles.card, styles.cardCol]} accessibilityLabel="Working out what you can spend today" accessibilityState={{ busy: true }}>
-        <View style={styles.top}>
-          <View style={styles.left}>
-            <Text style={styles.label}>Safe to spend today</Text>
-            <View style={styles.skeleton} />
-            <View style={[styles.skeleton, styles.skeletonSm]} />
-          </View>
-        </View>
-        <DayStrip days={31} today={0} marks={[]} t={0} />
-      </View>
-    );
-  }
 
-  if (result.status === 'noData') {
+  if (loading || result.status === 'noData') {
+    const p = PastelBright.peach;
     return (
-      <Tap onPress={onPress} scaleTo={0.985} accessibilityRole="button" style={[styles.card, styles.cardCol]}>
-        <View style={styles.top}>
-          <View style={styles.left}>
-            <Text style={styles.label}>Safe to spend today</Text>
-            <Text style={[styles.amount, { color: Corpus.textFaint }]}>₹ —</Text>
-          </View>
-        </View>
-        <DayStrip days={new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()} today={new Date().getDate()} marks={[]} t={0} />
-        <Text style={styles.emptyText}>
-          Add this month's income (or set a monthly budget in Settings) and Corpus will tell you
-          exactly how much you can spend each day.
-        </Text>
-        <View style={styles.how}>
-          <Text style={styles.howText}>How does it work?</Text>
-          <Ionicons name="chevron-forward" size={13} color={Corpus.gold} />
-        </View>
+      <Tap onPress={onPress} disabled={loading} scaleTo={0.985} accessibilityRole="button" style={[styles.card, { backgroundColor: p.bg }]}>
+        <Text style={[styles.kicker, { color: p.fg }]}>Today you can spend</Text>
+        {loading ? <View style={[styles.skeleton, { backgroundColor: p.fg + '1A' }]} /> : <Text style={[styles.amount, { color: p.fg, opacity: 0.5 }]}>₹ —</Text>}
+        {!loading && <Text style={[styles.voice, { color: p.fg }]}>Add this month's income, or set a monthly budget in Settings, and Corpus works out what you can spend each day.</Text>}
       </Tap>
     );
   }
 
-  const color = STATUS_COLOR[result.status];
+  const status = result.status as Status;
+  const p = PastelBright[PAPER[status]];
   const over = result.safeToday < 0;
   // A single precise figure reads as a spending target, so show a comfortable range
   const low = Math.max(0, Math.floor((safeV * 0.9) / 10) * 10);
   const high = Math.ceil((safeV * 1.1) / 10) * 10;
   const asRange = !over && result.safeToday >= 50;
-  const label = over ? "Over today's limit by" : asRange ? 'Today you can spend about' : 'Safe to spend today';
   const amount = asRange ? `${formatINR(low)}–${formatINR(high).replace('₹', '')}` : formatINR(Math.round(Math.abs(safeV)));
 
-  let context = `${formatINR(result.dailyAllowance)} a day for the next ${result.daysLeft} day${result.daysLeft === 1 ? '' : 's'}`;
-  if (result.available < 0) context = `You've used ${formatINR(-result.available)} more than this month allows`;
-  else if (result.status === 'tight') context = `Most of today's ${formatINR(result.dailyAllowance)} is used. Go easy`;
-  else if (over) context = `From tomorrow it's ${formatINR(result.tomorrowAllowance)} a day`;
-
-  const used = result.income + (result.monthlyBudget ?? 0) > 0 ? Math.min(1, Math.max(0, 1 - Math.max(result.available, 0) / Math.max(1, result.available + result.spent))) : 0;
-
-  // How far ahead of an even month you are: money left now against what would be left if every day cost the same
   const total = Math.max(1, result.available + result.spent);
-  const evenLeft = (total * result.daysLeft) / Math.max(1, result.cycleDays);
-  const ahead = Math.round(result.available - evenLeft);
+  const moneyLeft = Math.min(1, Math.max(0, result.available / total));
+  const monthLeft = result.daysLeft / Math.max(1, result.cycleDays);
+  const ahead = Math.round(result.available - (total * result.daysLeft) / Math.max(1, result.cycleDays));
   const day = result.cycleDays - result.daysLeft + 1;
-  const mood: JarvyMood = result.status === 'over' ? 'worried' : result.status === 'tight' ? 'look' : ahead > total * 0.08 ? 'happy' : 'calm';
-  const chip = result.status === 'ok'
-    ? (ahead >= 50 ? `On track, ${formatINR(ahead)} ahead` : 'On track')
-    : result.status === 'tight' ? (ahead < 0 ? `Go easy, ${formatINR(-ahead)} behind` : 'Go easy') : 'Over today';
-  const third = result.billsDue > 0 ? { label: 'Kept for bills', value: formatINR(result.billsDue) }
-    : result.plansDue > 0 ? { label: 'Kept for jars', value: formatINR(result.plansDue) }
-    : { label: 'Spent today', value: formatINR(result.spentToday) };
 
-  const keyColor = MONEY_COLOR[result.status];
-  // each earlier day: under or over the daily amount (bills don't count, they're planned)
-  const marks: DayMark[] = Array.from({ length: Math.max(0, day - 1) }, (_, i) => ((days[i] ?? 0) <= result.dailyAllowance ? 'win' : 'over'));
-  const wins = marks.filter((m) => m === 'win').length;
+  // days under the daily amount (bills don't count, they're planned)
+  const past = Array.from({ length: Math.max(0, day - 1) }, (_, i) => (days[i] ?? 0) <= result.dailyAllowance);
   let streak = 0;
-  for (let i = marks.length - 1; i >= 0 && marks[i] === 'win'; i--) streak++;
-  const line = voice(result.status, ahead, streak, result.tomorrowAllowance);
+  for (let i = past.length - 1; i >= 0 && past[i]; i--) streak++;
+  const line = voice(status, ahead, streak, result.tomorrowAllowance);
+  // seven pips: the last few days, today, then days ahead
+  const shown = past.slice(-6);
+  const pips = [...shown.map((w) => (w ? 'win' : 'over')), 'today', ...Array(Math.max(0, 6 - shown.length)).fill('ahead')] as ('win' | 'over' | 'today' | 'ahead')[];
+  const pill = status === 'ok' ? (ahead >= 50 ? `${formatINR(ahead)} ahead` : 'On track') : status === 'tight' ? 'Go easy' : 'Over today';
+
+  const todayFrac = result.dailyAllowance > 0 ? result.spentToday / result.dailyAllowance : 0;
+  const rings = [
+    { k: 'money', frac: moneyLeft, color: p.fg, center: `${Math.round(moneyLeft * 100)}%`, label: 'Money left', value: formatINR(Math.max(0, Math.round(result.available))) },
+    { k: 'month', frac: monthLeft, color: p.icon, center: `${result.daysLeft}`, unit: 'days', label: 'Month left', value: `${result.daysLeft} of ${result.cycleDays} days` },
+    { k: 'today', frac: todayFrac, color: p.fg + 'A6', center: `${Math.round(Math.min(todayFrac, 9.99) * 100)}%`, label: 'Used today', value: `${formatINR(result.spentToday)} of ${formatINR(result.dailyAllowance)}` },
+  ];
+  const ink = { color: p.fg };
+  const size = amount.length <= 8 ? styles.amountXL : amount.length <= 10 ? styles.amountL : styles.amount;
+
   return (
-    <Press onPress={onPress} edge={keyColor} label={`${chip}. ${over ? 'Over today by' : 'You can spend'} ${amount} today. ${line}`}>
-      <Shine />
-      <View style={styles.headRow}>
-        <View style={[styles.pill, { backgroundColor: PILL[result.status].bg }]}>
-          <View style={[styles.liveDot, { backgroundColor: PILL[result.status].fg }]} />
-          <Text style={[styles.pillText, { color: PILL[result.status].fg }]}>{chip}</Text>
+    <Tap onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={`${pill}. ${over ? 'Over today by' : 'You can spend about'} ${amount} today. ${line}`} style={[styles.card, { backgroundColor: p.bg }]}>
+      <View style={styles.head}>
+        <Text style={[styles.kicker, ink]}>{over ? 'Over today by' : 'Today you can spend'}</Text>
+        <View style={[styles.pill, { backgroundColor: p.fg }]}>
+          <Ionicons name={status === 'ok' ? 'trending-up' : 'alert-circle'} size={12} color={p.bg} />
+          <Text style={[styles.pillText, { color: p.bg }]}>{pill}</Text>
         </View>
-        <Jarvy mood={mood} level={1 - used} color={keyColor} size={34} />
+      </View>
+      <Text style={[size, ink, over && { color: Corpus.danger }]} numberOfLines={1}>{amount}</Text>
+      <Text style={[styles.voice, ink]}>{line}</Text>
+
+      <View style={styles.middle}>
+        {rings.map((r) => (
+          <View key={r.k} style={styles.ringCol} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
+            <Ring frac={r.frac} t={t} color={r.color} track={p.fg + '17'} center={r.center} unit={r.unit} />
+            <Text style={[styles.ringLabel, ink]}>{r.label}</Text>
+            <Text style={[styles.ringSub, ink]} numberOfLines={1}>{r.value}</Text>
+          </View>
+        ))}
       </View>
 
-      <View style={styles.big}>
-        <Text style={styles.label}>{over ? 'Over today by' : 'Today, about'}</Text>
-        <View style={styles.amountRow}>
-          <Text style={[styles.amount, { color: over ? Corpus.danger : Corpus.text, fontSize: amountSize(amount) }]} numberOfLines={1} adjustsFontSizeToFit>{amount}</Text>
-          {!over && <Text style={styles.soft}>to spend</Text>}
+      <View style={[styles.foot, { borderTopColor: p.fg + '1F' }]}>
+        <View style={styles.pips}>
+          {pips.map((x, i) => (
+            <View key={i} style={[
+              styles.pip,
+              x === 'win' && { backgroundColor: p.fg },
+              x === 'over' && { backgroundColor: p.icon },
+              x === 'today' && [styles.pipToday, { borderColor: p.fg }],
+              x === 'ahead' && { backgroundColor: p.fg + '1F' },
+            ]} />
+          ))}
         </View>
-        <Text style={styles.voice}>{line}</Text>
-      </View>
-
-      <DayStrip days={result.cycleDays} today={day} marks={marks} t={t} />
-      <View style={styles.legend}>
-        <View style={[styles.key, styles.dayWin]} /><Text style={styles.legendText}>{wins} under</Text>
-        {marks.length - wins > 0 && <><View style={[styles.key, styles.dayOver]} /><Text style={styles.legendText}>{marks.length - wins} over</Text></>}
-        <View style={[styles.key, styles.keyNow]} /><Text style={styles.legendText}>Day {day} of {result.cycleDays}</Text>
-        <View style={{ flex: 1 }} />
-        <Ionicons name="information-circle-outline" size={16} color={Corpus.textMuted} />
-      </View>
-
-      <View style={styles.stats}>
-        <View style={styles.stat}><Text style={styles.statLabel}>Left this month</Text><Text style={styles.statValue}>{formatINR(Math.max(0, Math.round(result.available)))}</Text></View>
-        <View style={[styles.stat, styles.statRule]}><Text style={styles.statLabel}>A day from here</Text><Text style={styles.statValue}>{formatINR(result.dailyAllowance)}</Text></View>
-        <View style={[styles.stat, styles.statRule]}><Text style={styles.statLabel}>{third.label}</Text><Text style={styles.statValue}>{third.value}</Text></View>
-      </View>
-
-      {(result.limitedByBudget || result.plansPaused.length > 0) && (
-        <Text style={styles.note}>
-          {[
-            result.limitedByBudget ? 'Set by your monthly budget, lower than your income' : '',
-            result.plansPaused.length === 1 ? `${result.plansPaused[0].name} plan paused this month` : result.plansPaused.length > 1 ? `${result.plansPaused.length} jar plans paused this month` : '',
-          ].filter(Boolean).join('. ')}
+        <Text style={[styles.footText, ink]} numberOfLines={1}>
+          {result.billsDue > 0 ? `${formatINR(result.billsDue)} kept for bills` : `Day ${day} of ${result.cycleDays}`}
         </Text>
-      )}
-    </Press>
+      </View>
+    </Tap>
   );
 }
