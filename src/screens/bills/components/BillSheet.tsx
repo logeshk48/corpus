@@ -6,6 +6,7 @@ import { askWeb } from '@/services/confirm';
 import type { Bill, BillFrequency, NewBill } from '@/types/bill';
 import { addDays, endLabel, fromIsoDay, isAuto, isDueInMonth, isoDay, ordinal, remainingPayments, yearMonth } from '@/utils/bills';
 import { formatINR } from '@/utils/format';
+import { calcEmi, loanStatus } from '@/utils/loan';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -33,6 +34,7 @@ function shiftYm(ym: string, n: number): string {
 export const BILL_TEMPLATES: Template[] = [
   { name: 'Rent', category: 'bills', day: 1, icon: 'home' },
   { name: 'EMI', category: 'bills', day: 5, icon: 'card', hasEnd: true, auto: true },
+  { name: 'Loan', category: 'bills', day: 5, icon: 'cash', hasEnd: true },
   { name: 'Mobile recharge', category: 'bills', day: 10, icon: 'phone-portrait', frequency: 'days', everyDays: 28 },
   { name: 'Internet', category: 'bills', day: 10, icon: 'wifi' },
   { name: 'Electricity', category: 'bills', day: 15, icon: 'flash', variable: true },
@@ -73,6 +75,13 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
   const [dueMonth, setDueMonth] = useState(new Date().getMonth() + 1);
   const [variable, setVariable] = useState(false);
   const [endMonth, setEndMonth] = useState<string | undefined>(undefined);
+  const [startMonth, setStartMonth] = useState(yearMonth(new Date()));
+  // loan details typed in the same form: what you borrowed (or the price), the rate and the number of EMIs
+  const [useLoan, setUseLoan] = useState(false);
+  const [principal, setPrincipal] = useState('');
+  const [rate, setRate] = useState('');
+  const [months, setMonths] = useState('');
+  const [lender, setLender] = useState('');
   const [everyDays, setEveryDays] = useState('28');
   const [lastPaid, setLastPaid] = useState(new Date());
   const [auto, setAuto] = useState(false);
@@ -90,6 +99,8 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
       setDueMonth(mode.bill.dueMonth ?? new Date().getMonth() + 1);
       setVariable(!!mode.bill.variable);
       setEndMonth(mode.bill.endMonth);
+      setStartMonth(mode.bill.startMonth);
+      setUseLoan(false);
       setAuto(isAuto(mode.bill));
       const n = mode.bill.everyDays ?? 28;
       setEveryDays(String(n));
@@ -104,6 +115,8 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
       setDueMonth(new Date().getMonth() + 1);
       setVariable(!!mode.template?.variable);
       setEndMonth(mode.template?.hasEnd ? shiftYm(yearMonth(new Date()), 11) : undefined);
+      setStartMonth(yearMonth(new Date()));
+      setUseLoan(!!mode.template?.hasEnd); setPrincipal(''); setRate(''); setMonths(''); setLender('');
       setPaidThisMonth(false);
       setAuto(!!mode.template?.auto);
       setEveryDays(String(mode.template?.everyDays ?? 28));
@@ -126,19 +139,38 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
   const planOk = !byDays || (Number.isFinite(planDays) && planDays >= 1 && planDays <= 730);
   const nextOn = addDays(lastPaid, planOk ? planDays : 28);
   const dueAlreadyPassed = !byDays && draftDueThisMonth && day <= today;
+  // An EMI: has an end month, or EMI or loan in its name. It asks for its first and last payment,
+  // and never records itself (Corpus asks on the due day instead).
+  const emi = !byDays && (!!endMonth || /\b(emi|loan)\b/i.test(name));
+  const ym = yearMonth(now);
+  // the loan form: EMI, last month and what is still owed come from the price, rate and months
+  const P = Number(principal), R = Number(rate || 0), N = Math.round(Number(months));
+  const loanOn = emi && useLoan && !editing;
+  const loanOk = loanOn && P > 0 && N >= 1 && N <= 600 && R >= 0 && R < 60;
+  const loanEmi = loanOk ? Math.round(calcEmi(P, R, N)) : 0;
+  const loan = loanOk ? { principal: P, annualRate: R, tenureMonths: N, firstEmiMonth: startMonth, type: /iphone|phone|laptop|tv|mobile/i.test(name) ? 'gadget' as const : undefined, lender: lender.trim() || undefined } : null;
+  const loanNow = loan ? loanStatus(loan, false) : null;
+  const effEnd = loanOk ? shiftYm(startMonth, N - 1) : endMonth;
+  // count the payments from first to last, and which one this month's is
+  const monthsBetween = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5)) - Number(a.slice(5));
+  const stepOf = frequency === 'monthly' ? 1 : frequency === 'bimonthly' ? 2 : frequency === 'quarterly' ? 3 : frequency === 'halfyearly' ? 6 : 12;
+  const totalPayments = (loanOk ? N : endMonth ? Math.floor(monthsBetween(startMonth, endMonth) / stepOf) + 1 : 0);
+  const thisPayment = Math.min(totalPayments, Math.max(1, Math.floor(monthsBetween(startMonth, ym) / stepOf) + 1));
+  // a start in the past: the payments before this month are taken as already paid
+  const pastStart = !editing && startMonth < ym;
   // End date preview (loans / EMIs)
   const draft = {
     id: '', name, amount: Number(amount) || 0, category: '', dayOfMonth: day, active: true,
-    startMonth: editing ? mode.bill.startMonth : yearMonth(now), frequency, dueMonth, endMonth,
+    startMonth: emi ? startMonth : editing ? mode.bill.startMonth : yearMonth(now), frequency, dueMonth, endMonth,
     lastLoggedMonth: editing ? mode.bill.lastLoggedMonth : !editing && dueAlreadyPassed && paidThisMonth ? yearMonth(now) : undefined,
   };
   const left = endMonth ? remainingPayments(draft, now) ?? 0 : 0;
   const stepMonths = frequency === 'bimonthly' ? 2 : frequency === 'halfyearly' ? 6 : 3;
   const monthName = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString('en-IN', { month: 'long' });
 
-  const value = Number(amount);
+  const value = loanOk ? loanEmi : Number(amount);
   const amountInvalid = amount.trim() !== '' && (!Number.isFinite(value) || value <= 0);
-  const canSave = name.trim().length > 0 && amount.trim() !== '' && !amountInvalid && category !== null && planOk && !busy;
+  const canSave = name.trim().length > 0 && (loanOn ? loanOk : amount.trim() !== '' && !amountInvalid) && category !== null && planOk && !busy;
 
   const save = async () => {
     if (!canSave || !category) return;
@@ -151,16 +183,18 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
           category,
           dayOfMonth: byDays ? nextOn.getDate() : day,
           active,
-          startMonth: editing ? mode.bill.startMonth : yearMonth(new Date()),
+          startMonth: emi ? startMonth : editing ? mode.bill.startMonth : yearMonth(new Date()),
           frequency: frequency === 'monthly' ? undefined : frequency,
           dueMonth: frequency === 'monthly' || byDays ? undefined : dueMonth,
           variable: variable ? true : undefined,
-          endMonth: byDays ? undefined : endMonth,
-          auto: variable ? undefined : auto,
+          endMonth: byDays ? undefined : effEnd,
+          ...(loan ? { loan } : {}),
+          auto: variable || emi ? undefined : auto,
           everyDays: byDays ? planDays : undefined,
           nextDate: byDays ? isoDay(nextOn) : undefined,
           lastPaidDate: byDays ? isoDay(lastPaid) : undefined,
-          ...(byDays ? { lastLoggedMonth: yearMonth(lastPaid) } : editing && mode.bill.lastLoggedMonth ? { lastLoggedMonth: mode.bill.lastLoggedMonth } : {}),
+          ...(byDays ? { lastLoggedMonth: yearMonth(lastPaid) } : editing && mode.bill.lastLoggedMonth ? { lastLoggedMonth: mode.bill.lastLoggedMonth }
+            : pastStart ? { lastLoggedMonth: shiftYm(ym, -1) } : {}),
         },
         !editing && dueAlreadyPassed && paidThisMonth
       );
@@ -177,6 +211,7 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
     setName(t.name); setDay(t.day); setCategory(t.category); setFrequency(t.frequency ?? 'monthly'); setVariable(!!t.variable);
     setAuto(!!t.auto); if (t.everyDays) setEveryDays(String(t.everyDays));
     setEndMonth(t.hasEnd ? shiftYm(yearMonth(new Date()), 11) : undefined);
+    if (!editing) setUseLoan(!!t.hasEnd);
   };
   const dueMonths = Array.from({ length: 12 / stepMonths }, (_, k) => monthName(((dueMonth - 1 + k * stepMonths) % 12) + 1).slice(0, 3)).join(', ');
 
@@ -207,12 +242,27 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
       )}
 
       <Field label="Name" value={name} onChangeText={setName} placeholder="Rent, bike EMI, Netflix" maxLength={30} />
+      {emi && !editing && (
+        <Toggle icon="calculator" title="Work out the EMI for me" value={useLoan} onChange={setUseLoan}
+          hint={useLoan ? 'Type the price or loan amount, the rate and the months' : 'Off: type the EMI amount yourself'} />
+      )}
+      {loanOn ? (
+        <>
+          <Field label="Price or loan amount" money value={principal} onChangeText={(t) => setPrincipal(t.replace(/[^0-9.]/g, ''))} placeholder="80000" />
+          <Field label="Interest rate, % a year" value={rate} onChangeText={(t) => setRate(t.replace(/[^0-9.]/g, ''))} placeholder="15" keyboardType="decimal-pad"
+            hint="No-cost EMI? Leave it at 0" />
+          <Choice label="Number of EMIs" options={['3', '6', '9', '12', '18', '24'].map((m) => ({ value: m, label: m }))} value={months} onChange={setMonths} />
+          <Field label="Or type the months" value={months} onChangeText={(t) => setMonths(t.replace(/[^0-9]/g, '').slice(0, 3))} placeholder="18" keyboardType="number-pad" />
+          <Field label="Lender (optional)" value={lender} onChangeText={setLender} placeholder="Bajaj Finance, HDFC" maxLength={30} />
+        </>
+      ) : (
       <Field
-        label={variable ? 'Usual amount' : frequency === 'monthly' ? 'Amount each month' : 'Amount each time'}
-        money value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ''))} placeholder="0"
-        error={amountInvalid ? 'Enter an amount above 0' : undefined}
-        hint={variable ? 'Used as an estimate until you enter the real one' : undefined}
-      />
+          label={variable ? 'Usual amount' : frequency === 'monthly' ? 'Amount each month' : 'Amount each time'}
+          money value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ''))} placeholder="0"
+          error={amountInvalid ? 'Enter an amount above 0' : undefined}
+          hint={variable ? 'Used as an estimate until you enter the real one' : undefined}
+        />
+      )}
 
       <Choice label="Repeats" options={FREQ} value={frequency} onChange={(f) => { setFrequency(f); if (f === 'days') setAuto(false); }} />
 
@@ -239,7 +289,10 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
 
       <Toggle icon="flash" title="Amount changes each time" value={variable} onChange={setVariable}
         hint={variable ? 'Corpus asks for the real amount when it is due. Good for electricity and water.' : 'Off: the amount is the same each time'} />
-      {!variable && (
+      {!variable && emi && (
+        <Text style={st.note}>On the due day Corpus asks if this EMI went through, so a bounced auto-debit never slips by.</Text>
+      )}
+      {!variable && !emi && (
         <Toggle icon="sync-circle" title="Records itself on the due day" value={auto} onChange={setAuto}
           hint={auto ? 'For auto-debits like an EMI or a subscription' : 'Off: Corpus reminds you and waits until you mark it paid'} />
       )}
@@ -249,13 +302,27 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
       )}
       {!byDays && (
         <>
-          <Toggle icon="flag" title="Has an end date" value={!!endMonth} onChange={(on) => setEndMonth(on ? shiftYm(yearMonth(now), 11) : undefined)}
-            hint={endMonth ? 'Corpus stops after the last payment' : 'For loans and EMIs. Off: it repeats until you pause or delete it'} />
-          {endMonth && (
+          {!loanOn && <Toggle icon="flag" title="Has an end date" value={!!endMonth} onChange={(on) => setEndMonth(on ? shiftYm(yearMonth(now), 11) : undefined)}
+            hint={endMonth ? 'Corpus stops after the last payment' : 'For loans and EMIs. Off: it repeats until you pause or delete it'} />}
+          {(endMonth || loanOn) && (
+            <Stepper label="First payment in" value={endLabel({ ...draft, endMonth: startMonth }) ?? ''}
+              onPrev={() => setStartMonth(shiftYm(startMonth, -1))} prevDisabled={startMonth <= shiftYm(ym, -360)}
+              onNext={() => setStartMonth(shiftYm(startMonth, 1))} nextDisabled={!loanOn && !!endMonth && startMonth >= endMonth}
+              extra={{ label: '−1 year', onPress: () => setStartMonth(shiftYm(startMonth, -12)) }}
+              hint={startMonth > ym ? 'Starts later. Nothing is due until then' : startMonth < ym ? `This month is payment ${thisPayment} of ${totalPayments}. Earlier ones count as paid` : `This month is the first of ${totalPayments} payments`} />
+          )}
+          {loanOn && loanOk && loanNow && (
+            <View style={st.loanBox}>
+              <Text style={st.loanBig}>{formatINR(loanEmi)} a month</Text>
+              <Text style={st.loanText}>{N} EMIs, last one {endLabel({ ...draft, endMonth: effEnd }) ?? ''}. {formatINR(Math.round(loanEmi * N - P))} interest in all.</Text>
+              {startMonth < ym && <Text style={st.loanText}>{loanNow.paidCount} paid so far, {formatINR(Math.round(loanNow.outstanding))} still owed.</Text>}
+            </View>
+          )}
+          {!loanOn && endMonth && (
             <Stepper label="Last payment in" value={endLabel({ ...draft, endMonth }) ?? ''}
-              onPrev={() => setEndMonth(shiftYm(endMonth, -1))} prevDisabled={endMonth <= yearMonth(now)} onNext={() => setEndMonth(shiftYm(endMonth, 1))}
+              onPrev={() => setEndMonth(shiftYm(endMonth, -1))} prevDisabled={endMonth <= ym || endMonth <= startMonth} onNext={() => setEndMonth(shiftYm(endMonth, 1))}
               extra={{ label: '+1 year', onPress: () => setEndMonth(shiftYm(endMonth, 12)) }}
-              hint={`${left} payment${left === 1 ? '' : 's'} left${Number(amount) > 0 ? `, ${formatINR(left * Number(amount))} still to pay` : ''}`} />
+              hint={`${totalPayments} payments in all, ${left} left${Number(amount) > 0 ? `, ${formatINR(left * Number(amount))} still to pay` : ''}`} />
           )}
         </>
       )}
@@ -276,4 +343,8 @@ const st = StyleSheet.create({
   templateOn: { backgroundColor: Corpus.gold },
   templateText: { fontSize: Type.body, fontFamily: Font.display, color: Corpus.text },
   label: { fontSize: Type.body, fontFamily: Font.display, color: Corpus.text },
+  note: { fontSize: Type.small, lineHeight: 17, color: Corpus.textMuted, paddingHorizontal: 4 },
+  loanBox: { backgroundColor: Corpus.incomeTint, borderRadius: 16, padding: 14, gap: 3 },
+  loanBig: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.income },
+  loanText: { fontSize: Type.body, lineHeight: 18, color: Corpus.text },
 });

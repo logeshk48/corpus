@@ -4,6 +4,7 @@ import { Button, Group, IconChip, Screen, Tap } from '@/components/ui';
 import { useIous } from '@/hooks/useIous';
 import { ageLabel, byPerson } from '@/utils/iou';
 import DueRow from './components/DueRow';
+import EmiCard from './components/EmiCard';
 import { useSettings } from '@/hooks/useSettings';
 import { subscriptionRadar } from '@/utils/subscriptions';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -366,7 +367,16 @@ export default function BillsScreen() {
               (b) => ({ label: 'Enter', filled: true, onPress: () => setPaying(b) }))}
 
             {/* one section per kind of payment, each row with where it stands this month */}
-            {section('EMIs and loans', `${formatINR(monthlyBillsTotal(emis))} a month${totalOwed > 0 ? `, ${formatINR(Math.round(totalOwed))} still owed` : ''}`, emiRows.map(billRow))}
+            {/* EMIs get a full loan card each: paid off, still owed, when it ends, interest ahead */}
+            {emiRows.length > 0 && (
+              <View style={{ gap: 10 }}>
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle} accessibilityRole="header">EMIs and loans</Text>
+                  <Text style={styles.sectionMeta}>{`${formatINR(monthlyBillsTotal(emis))} a month${totalOwed > 0 ? `, ${formatINR(Math.round(totalOwed))} still owed` : ''}`}</Text>
+                </View>
+                {emiRows.map((b) => <EmiCard key={b.id} bill={b} onOpen={() => openBill(b)} onPay={() => setPaying(b)} />)}
+              </View>
+            )}
             {section('Credit cards', `${formatINR(Math.round(cardTotal))} to pay`, cardDues.map((a) => {
               const d = nextCardDue(a);
               const used = a.creditLimit ? Math.round((a.balance / a.creditLimit) * 100) : null;

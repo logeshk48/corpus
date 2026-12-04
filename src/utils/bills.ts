@@ -23,8 +23,13 @@ export const isDayPlan = (b: Bill) => freqOf(b) === 'days' && !!b.nextDate && (b
 const STEP: Record<string, number> = { monthly: 1, bimonthly: 2, quarterly: 3, halfyearly: 6, yearly: 12 };
 const perYear = (b: Bill) => (isDayPlan(b) ? 365 / b.everyDays! : 12 / (STEP[freqOf(b)] ?? 1));
 
+// A loan repayment: has loan details, an end month, or EMI or loan in its name
+export const isEmi = (b: Bill) => !!b.loan || !!b.endMonth || /\b(emi|loan)\b/i.test(b.name);
+
 // Records itself on the due day. Day-count plans are paid by hand unless you say otherwise.
-export const isAuto = (b: Bill) => b.auto ?? !isDayPlan(b);
+// EMIs never record themselves: on the due day Corpus asks if it went through, so a bounced
+// auto-debit can't slip by unnoticed.
+export const isAuto = (b: Bill) => !isEmi(b) && (b.auto ?? !isDayPlan(b));
 
 // Calendar bills only: is the bill due in this calendar month? (month is 0-based)
 function calendarDue(bill: Bill, year: number, month: number): boolean {
@@ -203,9 +208,6 @@ export function upcomingBills(bills: Bill[], days = 7, now: Date = new Date()) {
     .filter((x) => x.daysAway <= days)
     .sort((a, b) => a.daysAway - b.daysAway);
 }
-
-// A loan repayment: has loan details, an end month, or EMI or loan in its name
-export const isEmi = (b: Bill) => !!b.loan || !!b.endMonth || /\b(emi|loan)\b/i.test(b.name);
 
 // ── Totals ────────────────────────────────────────────────
 

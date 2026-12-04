@@ -22,7 +22,7 @@ export function afterQuiet(d: Date, q: { from: number; to: number }) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (sameMorning ? 0 : 1), q.to, 0);
 }
 // urgent = due today / overdue / "did it go through?" style questions — not early heads-ups
-const urgent = (p: Planned) => !/:(eve|3d)$/.test(p.id) && !/^(invest:checkup|checkin|budget)/.test(p.id);
+const urgent = (p: Planned) => !/:(eve|3d|2d)$/.test(p.id) && !/^(invest:checkup|checkin|budget)/.test(p.id);
 
 export function finalizePlan(plan: Planned[], prefs: NotifyPrefs, now = new Date()): Planned[] {
   const mode = prefs.mode ?? 'all';
@@ -50,8 +50,9 @@ export function finalizePlan(plan: Planned[], prefs: NotifyPrefs, now = new Date
     titles.add(k);
     return true;
   });
-  // at most 3 others a day
-  list.sort((a, b) => a.date.getTime() - b.date.getTime());
+  // at most 3 others a day; bills and EMIs go first so a due payment is never the one dropped
+  const rank = (p: Planned) => (p.id.startsWith('bill:') ? 0 : 1);
+  list.sort((a, b) => dayKey(a.date).localeCompare(dayKey(b.date)) || rank(a) - rank(b) || a.date.getTime() - b.date.getTime());
   const perDay = new Map<string, number>();
   return list.filter((p) => {
     if (isBrief(p) || isWeek(p)) return true;

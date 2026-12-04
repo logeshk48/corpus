@@ -20,4 +20,6 @@ export const styles = StyleSheet.create({
   loan: { fontSize: Type.micro, color: Corpus.textMuted, marginTop: 2 },
   button: { borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
   buttonText: { fontSize: Type.small, fontWeight: '700', color: Corpus.onGold },
+  askCol: { alignItems: 'center', gap: 6 },
+  askMore: { fontSize: Type.small, fontWeight: '600' },
 });

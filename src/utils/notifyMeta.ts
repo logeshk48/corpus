@@ -14,7 +14,7 @@ export function hrefFor(id: string): string {
 }
 
 export function categoryFor(id: string): NotifyCat | null {
-  const base = id.replace(/:(eve|3d|snz)$/, '');
+  const base = id.replace(/:(eve|3d|2d|snz)$/, '');
   if (base.startsWith('bill:')) return 'corpus-bill';
   if (base.startsWith('sip:') && base.endsWith(':ask')) return 'corpus-sip';
   if (base.startsWith('brief:') || base.startsWith('week:') || base.startsWith('month:') || base.startsWith('over:') || base.startsWith('low:')) return null;

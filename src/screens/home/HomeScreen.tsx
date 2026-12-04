@@ -57,7 +57,7 @@ import Shortcuts, { AccountSplit, MiniBars, PaceBar, TwoSide, type Shortcut } fr
 import { compactINR } from '@/utils/format';
 import CatchUpCard from './components/CatchUpCard';
 import BillsCard, { type BillLine } from './components/BillsCard';
-import { dueThisMonth, isEmi, isFinished, isPaidThisMonth, isSkippedThisMonth, unpaidThisMonth } from '@/utils/bills';
+import { dueThisMonth, isEmi, openDue, isFinished, isPaidThisMonth, isSkippedThisMonth, unpaidThisMonth } from '@/utils/bills';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import WeekCard, { weekSpend } from './components/WeekCard';
 import { upcomingBills as billsAhead } from '@/utils/bills';
@@ -626,6 +626,7 @@ export default function HomeScreen() {
         <BillAlerts
           bills={bills}
           onPay={(b) => setPaying(b)}
+          onPaid={(b) => payBill(b, b.amount, openDue(b).date)}
           onOpen={(b) => router.push(`/bill/${b.id}` as Href)}
         />
         {smsWaiting > 0 && (

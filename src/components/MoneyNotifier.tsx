@@ -14,6 +14,7 @@ import { lowBalanceItems, overspentToday } from '@/utils/inbox';
 import { upcomingBills } from '@/utils/moneyHealth';
 import { useToast } from '@/context/ToastContext';
 import { logBillForThisMonth } from '@/services/bills';
+import { isEmi } from '@/utils/bills';
 import { saveInboxMarks } from '@/services/settings';
 import { confirmSip, skipSip } from '@/services/investments';
 import { pendingSips } from '@/utils/sip';
@@ -136,14 +137,18 @@ export default function MoneyNotifier() {
         }
         const cards = cardReminders(accountBalances(accounts, []));
         const plan = notificationsToSchedule([...(on('people') ? moneyReminders(ious) : []), ...(on('cards') ? cards : [])]);
-        // Bills & EMIs: the day before and on the day, 9 AM (with a ✓ Paid button)
+        // Bills & EMIs at 9 AM, every month: EMIs 2 days before, the day before and on the day;
+        // other bills the day before and on the day (with a Paid button). Paid ones are dropped,
+        // since this plan is rebuilt whenever a bill changes.
         if (on('cards'))
           for (const u of upcomingBills(bills, new Date(), 14)) {
             const id = `bill:${u.bill.id}:${u.due.toISOString().slice(0, 10)}`;
             const day = new Date(u.due.getFullYear(), u.due.getMonth(), u.due.getDate(), 9);
             const amt = u.bill.variable ? `about ${formatINR(u.amount)}` : formatINR(u.amount);
-            plan.push({ id: `${id}:eve`, date: new Date(day.getTime() - 86_400_000), title: `${u.bill.name} ${amt} due tomorrow`, body: 'Keep it in your bank. Tap Paid when it’s done' });
-            plan.push({ id, date: day, title: `${u.bill.name} ${amt} due today`, body: u.bill.variable ? 'The amount changes. Open to enter this month’s' : 'Tap Paid once it’s done' });
+            const on_ = u.due.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+            if (isEmi(u.bill)) plan.push({ id: `${id}:2d`, date: new Date(day.getTime() - 2 * 86_400_000), title: `${u.bill.name} EMI ${amt} due in 2 days`, body: `On ${on_}. Keep ${amt} in your bank so the auto-debit goes through` });
+            plan.push({ id: `${id}:eve`, date: new Date(day.getTime() - 86_400_000), title: `${u.bill.name}${isEmi(u.bill) ? ' EMI' : ''} ${amt} due tomorrow`, body: 'Keep it in your bank. Tap Paid when it’s done' });
+            plan.push({ id, date: day, title: `${u.bill.name}${isEmi(u.bill) ? ' EMI' : ''} ${amt} due today`, body: u.bill.variable ? 'The amount changes. Open to enter this month’s' : isEmi(u.bill) ? 'Did it go through? Tap Paid once it’s debited' : 'Tap Paid once it’s done' });
           }
         // Low balance: next 10 AM (today if it's still before 10)
         {
@@ -232,10 +237,10 @@ export default function MoneyNotifier() {
         const marks = settings.inbox ?? {};
         const final: typeof plan = [];
         for (const n of plan) {
-          const m = marks[n.id.replace(/:(eve|3d)$/, '')];
+          const m = marks[n.id.replace(/:(eve|3d|2d)$/, '')];
           if (m?.done) continue;
           if (m?.snooze && new Date(m.snooze) > n.date) {
-            if (!final.some((x) => x.id === n.id.replace(/:(eve|3d)$/, '') + ':snz')) final.push({ ...n, id: n.id.replace(/:(eve|3d)$/, '') + ':snz', date: new Date(m.snooze) });
+            if (!final.some((x) => x.id === n.id.replace(/:(eve|3d|2d)$/, '') + ':snz')) final.push({ ...n, id: n.id.replace(/:(eve|3d|2d)$/, '') + ':snz', date: new Date(m.snooze) });
             continue;
           }
           final.push(n);
@@ -248,7 +253,7 @@ export default function MoneyNotifier() {
             content: {
               title: n.title,
               body: n.body,
-              data: { kind: KIND, url: hrefFor(n.id), ref: n.id.replace(/:(eve|3d|snz)$/, '') },
+              data: { kind: KIND, url: hrefFor(n.id), ref: n.id.replace(/:(eve|3d|2d|snz)$/, '') },
               ...(categoryFor(n.id) ? { categoryIdentifier: categoryFor(n.id)! } : {}),
             },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.date, channelId: 'money' },
