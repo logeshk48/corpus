@@ -6,29 +6,63 @@ import { formatINR } from '@/utils/format';
 import type { SafeToSpendResult } from '@/utils/safeToSpend';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Stop } from 'react-native-svg';
 import { styles } from './HeroCard.styles';
 
-// Today's hero, built from the reference cards: bright pastel paper, the big number up top,
-// two concentric rings (money left outside, month left inside) with key rows beside them,
-// a dark status pill, and pips for the last days: filled when you stayed under your daily amount.
+// Today's hero, built from the reference cards: pastel paper, the amount set like a price tag,
+// three separate rings with a watch-bezel finish, faint orbit lines in the corner,
+// a dark status pill, and capsule pips for the last days. Precise, flat, no glow.
 
 type Status = 'ok' | 'tight' | 'over';
 const PAPER: Record<Status, keyof typeof PastelBright> = { ok: 'peach', tight: 'butter', over: 'rose' };
-// Three separate rings, all in the card's own colour family: deep ink, the bright tone, and a soft ink.
+// Three separate rings, all in the card's own colour family. Each has a bezel of fine ticks, an arc
+// that fades from soft to full along its length, and a small knob where it ends.
+let ringSeq = 0;
 function Ring({ frac, t, color, track, center, unit }: { frac: number; t: number; color: string; track: string; center: string; unit?: string }) {
-  const S = 92, c = S / 2, w = 10, r = c - w / 2 - 1, len = 2 * Math.PI * r;
+  const S = 96, c = S / 2, w = 9, r = c - w / 2 - 8, len = 2 * Math.PI * r;
   const v = Math.min(1, Math.max(0, frac)) * t;
+  const id = `ring${(ringSeq = (ringSeq + 1) % 1000)}`;
+  const end = v * Math.PI * 2 - Math.PI / 2;
+  const TICKS = 40;
   return (
     <View style={styles.ring}>
       <Svg width={S} height={S} aria-hidden>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity={0.45} />
+            <Stop offset="1" stopColor={color} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        {Array.from({ length: TICKS }, (_, i) => {
+          const a = (i / TICKS) * Math.PI * 2 - Math.PI / 2;
+          const lit = i / TICKS < v;
+          const major = i % 10 === 0;
+          const r1 = c - (major ? 6 : 4), r2 = c - 1.5;
+          return <Line key={i} x1={c + Math.cos(a) * r1} y1={c + Math.sin(a) * r1} x2={c + Math.cos(a) * r2} y2={c + Math.sin(a) * r2} stroke={color} strokeOpacity={lit ? 0.55 : 0.16} strokeWidth={major ? 1.6 : 1} strokeLinecap="round" />;
+        })}
         <Circle cx={c} cy={c} r={r} fill="none" stroke={track} strokeWidth={w} />
-        {v > 0.004 && <Circle cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${len * v} ${len}`} transform={`rotate(-90 ${c} ${c})`} />}
+        {v > 0.004 && <Circle cx={c} cy={c} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${len * v} ${len}`} transform={`rotate(-90 ${c} ${c})`} />}
+        {v > 0.004 && <Circle cx={c + Math.cos(end) * r} cy={c + Math.sin(end) * r} r={w / 2 + 1.5} fill={Corpus.sheen} stroke={color} strokeWidth={2.5} />}
       </Svg>
       <View style={styles.ringIn} pointerEvents="none">
         <Text style={[styles.ringValue, { color }]} numberOfLines={1}>{center}</Text>
         {unit ? <Text style={[styles.ringUnit, { color }]}>{unit}</Text> : null}
       </View>
+    </View>
+  );
+}
+
+// Faint orbit lines from the card's top-right corner, with one small body on the middle orbit
+function Orbits({ ink, body }: { ink: string; body: string }) {
+  const W = 190, H = 150;
+  const a = 2.35; // where the body sits on its orbit, in radians from the corner
+  return (
+    <View style={styles.orbits} pointerEvents="none">
+      <Svg width={W} height={H} aria-hidden>
+        {[58, 96, 136, 178].map((r) => <Circle key={r} cx={W} cy={0} r={r} fill="none" stroke={ink} strokeOpacity={0.09} strokeWidth={1} />)}
+        <Circle cx={W + Math.cos(a) * 96} cy={Math.sin(a) * 96} r={4.5} fill={body} />
+        <Circle cx={W + Math.cos(2.9) * 136} cy={Math.sin(2.9) * 136} r={2.5} fill={ink} fillOpacity={0.35} />
+      </Svg>
     </View>
   );
 }
@@ -100,6 +134,7 @@ export default function HeroCard({ result, days = [], loading, onPress }: HeroCa
 
   return (
     <Tap onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={`${pill}. ${over ? 'Over today by' : 'You can spend about'} ${amount} today. ${line}`} style={[styles.card, { backgroundColor: p.bg }]}>
+      <Orbits ink={p.fg} body={p.icon} />
       <View style={styles.head}>
         <Text style={[styles.kicker, ink]}>{over ? 'Over today by' : 'Today you can spend'}</Text>
         <View style={[styles.pill, { backgroundColor: p.fg }]}>
@@ -133,7 +168,7 @@ export default function HeroCard({ result, days = [], loading, onPress }: HeroCa
               styles.pip,
               x === 'win' && { backgroundColor: p.fg },
               x === 'over' && { backgroundColor: p.icon },
-              x === 'today' && [styles.pipToday, { borderColor: p.fg }],
+              x === 'today' && [styles.pipToday, { backgroundColor: p.fg }],
               x === 'ahead' && { backgroundColor: p.fg + '1F' },
             ]} />
           ))}
