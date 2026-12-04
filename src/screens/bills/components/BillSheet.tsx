@@ -50,6 +50,7 @@ type Props = {
   onClose: () => void;
   onSave: (bill: NewBill, paidThisMonth: boolean) => Promise<void>;
   onDelete: (bill: Bill) => Promise<void>;
+  onAddCard?: () => void; // a credit card is an account: this opens the card form instead
 };
 
 function confirmDelete(bill: Bill, onYes: () => void) {
@@ -64,7 +65,7 @@ function confirmDelete(bill: Bill, onYes: () => void) {
   }
 }
 
-export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
+export default function BillSheet({ mode, onClose, onSave, onDelete, onAddCard }: Props) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [day, setDay] = useState(1);
@@ -238,6 +239,12 @@ export default function BillSheet({ mode, onClose, onSave, onDelete }: Props) {
               </Pressable>
             );
           })}
+          {onAddCard && (
+            <Pressable style={({ pressed }) => [st.template, pressed && { opacity: 0.7 }]} onPress={onAddCard} accessibilityRole="button" accessibilityLabel="Add a credit card">
+              <Ionicons name="card-outline" size={14} color={Corpus.text} />
+              <Text style={st.templateText}>Credit card</Text>
+            </Pressable>
+          )}
         </View>
       )}
 

@@ -1,17 +1,20 @@
-import Bullet from '@/components/charts/Bullet';
-import Shine from '@/components/fx/Shine';
+import BezelRing from '@/components/charts/BezelRing';
+import Orbits from '@/components/fx/Orbits';
 import { Button, Group, IconChip, Screen, Tap } from '@/components/ui';
 import { useIous } from '@/hooks/useIous';
 import { ageLabel, byPerson } from '@/utils/iou';
 import DueRow from './components/DueRow';
 import EmiCard from './components/EmiCard';
+import AccountSheet from '@/screens/accounts/AccountSheet';
+import { addAccount } from '@/services/accounts';
+import type { NewAccount } from '@/types/account';
 import { useSettings } from '@/hooks/useSettings';
 import { subscriptionRadar } from '@/utils/subscriptions';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useEntrance } from '@/hooks/useEntrance';
 import { useTween } from '@/hooks/useTween';
 import { accountBalances, accountTotals, nextCardDue } from '@/utils/accounts';
-import { Chip, Corpus, Pastel } from '@/constants/theme';
+import { Chip, Corpus, Pastel, PastelBright } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
 import { useBills } from '@/hooks/useBills';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -86,6 +89,19 @@ export default function BillsScreen() {
   const { transactions: yearTx } = useTransactions('last12Months');
   const [mode, setMode] = useState<BillSheetMode>(null);
   const [paying, setPaying] = useState<Bill | null>(null);
+  const [addingCard, setAddingCard] = useState(false);
+  // a credit card is saved as an account, so it also shows on Accounts and as Paid from when you spend
+  const openCard = () => { setMode(null); setTimeout(() => setAddingCard(true), 250); };
+  const saveCard = async (a: NewAccount) => {
+    try {
+      await addAccount(a);
+      setAddingCard(false);
+      showToast({ message: `${a.name} added. It shows under Credit cards when you owe on it` });
+    } catch (e) {
+      console.error(e);
+      showToast({ message: 'Couldn’t save the card. Try again.' });
+    }
+  };
 
   const now = new Date();
   const monthly = monthlyBillsTotal(bills);
@@ -103,9 +119,7 @@ export default function BillsScreen() {
     .filter((b) => b.loan && !isFinished(b))
     .map((b) => loanStatus(b.loan!, isPaidThisMonth(b) && !isSkippedThisMonth(b)))
     .filter((st) => !st.finished);
-  const loanBills = bills.filter((b) => b.loan && !isFinished(b));
   const totalOwed = loans.reduce((s, st) => s + st.outstanding, 0);
-  const interestAhead = loans.reduce((s, st) => s + st.interestRemaining, 0);
 
   // ── EMIs and loans apart from the other bills ──
   const emis = bills.filter(isEmi);
@@ -184,6 +198,9 @@ export default function BillsScreen() {
   const monthName = now.toLocaleDateString('en-IN', { month: 'long' });
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const rail = thisMonthBills(bills, now);
+  const hp = PastelBright.sky; // the headline's paper (the band is rose)
+  const toPay = rail.filter((r) => !r.paid).length;
+  const lateCount = rail.filter((r) => !r.paid && r.date.getDate() < now.getDate()).length;
   const maxAmt = Math.max(...rail.map((r) => r.bill.amount), 1);
 
   // where a bill stands this month, its button, and its place in its section (due first, then later, then paid)
@@ -251,7 +268,7 @@ export default function BillsScreen() {
             <Text style={styles.emptyTitle}>Never type your rent again</Text>
             <Text style={styles.emptyText}>Add costs that repeat. Corpus records fixed ones on their due day, asks you for ones that change like electricity, and keeps the money aside until then.</Text>
             <View style={styles.templates}>
-              {[...BILL_TEMPLATES.map((tp) => ({ key: tp.name, label: tp.name, icon: tp.icon, go: () => setMode({ kind: 'new', template: tp }) })), { key: 'other', label: 'Something else', icon: 'add', go: () => setMode({ kind: 'new' }) }].map((x) => (
+              {[...BILL_TEMPLATES.map((tp) => ({ key: tp.name, label: tp.name, icon: tp.icon, go: () => setMode({ kind: 'new', template: tp }) })), { key: 'card', label: 'Credit card', icon: 'card-outline', go: openCard }, { key: 'other', label: 'Something else', icon: 'add', go: () => setMode({ kind: 'new' }) }].map((x) => (
                 <Pressable key={x.key} style={({ pressed }) => [styles.template, pressed && { opacity: 0.7 }]} onPress={x.go} accessibilityRole="button">
                   <Ionicons name={x.icon as keyof typeof Ionicons.glyphMap} size={15} color={Corpus.text} />
                   <Text style={styles.templateText}>{x.label}</Text>
@@ -261,51 +278,82 @@ export default function BillsScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.hero}>
-              <Shine />
-              <Text style={styles.label}>{monthName} bills</Text>
-              {dueTotal === 0 ? (
-                <><Text style={styles.big}>Nothing due</Text><Text style={styles.soft}>this month.</Text></>
-              ) : unpaid > 0 ? (
-                <><Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(dueTotal - paidV))}</Text><Text style={styles.soft}>still to pay.</Text></>
+            {/* the headline in the Today design: sky paper, orbit lines, the amount like a price tag,
+                three bezel rings (paid, month left, share of income), the month line, and the readings */}
+            <View style={[styles.hero, { backgroundColor: hp.bg }]}>
+              <Orbits ink={hp.fg} body={hp.icon} turn={2.45} />
+              <View style={styles.heroHead}>
+                <Text style={[styles.label, { color: hp.fg }]}>{monthName} bills</Text>
+                <View style={[styles.pill, { backgroundColor: hp.fg }]}>
+                  <Ionicons name={lateCount > 0 ? 'alert-circle' : toPay === 0 ? 'checkmark-circle' : 'time'} size={12} color={hp.bg} />
+                  <Text style={[styles.pillText, { color: hp.bg }]}>{lateCount > 0 ? `${lateCount} late` : dueTotal === 0 ? 'Nothing due' : toPay === 0 ? 'All paid' : `${toPay} to pay`}</Text>
+                </View>
+              </View>
+              {dueTotal === 0 || unpaid <= 0 ? (
+                <View style={styles.figure}>
+                  <Text style={[styles.bigWord, { color: hp.fg }]}>{dueTotal === 0 ? 'Nothing due' : 'All paid'}</Text>
+                  <Text style={[styles.soft, { color: hp.fg }]}>{dueTotal === 0 ? 'this month' : `for ${monthName}`}</Text>
+                </View>
               ) : (
-                <><Text style={styles.big}>All paid</Text><Text style={styles.soft}>for {monthName}.</Text></>
+                <View style={styles.figure}>
+                  <Text style={[styles.rupee, { color: hp.fg }]}>₹</Text>
+                  <Text style={[styles.big, { color: hp.fg }]} numberOfLines={1}>{formatINR(Math.round(dueTotal - paidV)).replace('₹', '')}</Text>
+                  <Text style={[styles.soft, { color: hp.fg }]}>still to pay</Text>
+                </View>
               )}
-              <Text style={styles.sub}>
+              <Text style={[styles.sub, { color: hp.fg }]}>
                 {dueTotal === 0 ? 'Your bills come back next month.' : unpaid > 0 ? `${formatINR(paidAmount)} of ${formatINR(dueTotal)} paid so far` : `${formatINR(dueTotal)} across ${rail.length} bill${rail.length === 1 ? '' : 's'}`}
               </Text>
+
+              <View style={styles.ringsRow}>
+                <View style={styles.ringCol}>
+                  <BezelRing frac={dueTotal > 0 ? paidAmount / dueTotal : 1} t={t} color={hp.fg} track={hp.fg + '17'} center={`${dueTotal > 0 ? Math.round((paidAmount / dueTotal) * 100) : 100}%`} />
+                  <Text style={[styles.ringLabel, { color: hp.fg }]}>Paid</Text>
+                  <Text style={[styles.ringSub, { color: hp.fg }]}>{rail.filter((r) => r.paid).length} of {rail.length} bills</Text>
+                </View>
+                <View style={styles.ringCol}>
+                  <BezelRing frac={(daysInMonth - now.getDate() + 1) / daysInMonth} t={t} color={hp.icon} track={hp.fg + '17'} center={`${daysInMonth - now.getDate() + 1}`} unit="days" />
+                  <Text style={[styles.ringLabel, { color: hp.fg }]}>Month left</Text>
+                  <Text style={[styles.ringSub, { color: hp.fg }]}>Day {now.getDate()} of {daysInMonth}</Text>
+                </View>
+                <View style={styles.ringCol}>
+                  <BezelRing frac={ratio !== null ? ratio / 100 : 0} t={t} color={ratio !== null && ratio > 50 ? Corpus.warning : hp.fg + 'A6'} track={hp.fg + '17'} center={ratio !== null ? `${ratio}%` : '—'} />
+                  <Text style={[styles.ringLabel, { color: hp.fg }]}>Of income</Text>
+                  <Text style={[styles.ringSub, { color: hp.fg }]}>{ratio === null ? 'No income yet' : ratio <= 50 ? 'Healthy' : 'Above 50%'}</Text>
+                </View>
+              </View>
 
               {rail.length > 0 && (
                 <View style={styles.railWrap} accessible accessibilityLabel={`${rail.filter((r) => r.paid).length} of ${rail.length} bills paid this month`}>
                   <View style={styles.rail}>
-                    <View style={styles.railLine} />
-                    <View style={[styles.railDone, { width: `${((now.getDate() - 1) / (daysInMonth - 1)) * 100 * t}%` }]} />
+                    <View style={[styles.railLine, { backgroundColor: hp.fg + '1F' }]} />
+                    <View style={[styles.railDone, { backgroundColor: hp.fg + '66', width: `${((now.getDate() - 1) / (daysInMonth - 1)) * 100 * t}%` }]} />
                     {rail.map((r) => {
                       const size = 10 + Math.round((r.bill.amount / maxAmt) * 10);
                       const late = !r.paid && r.date.getDate() < now.getDate();
                       return (
                         <View key={r.bill.id} style={[styles.railDot, { left: `${((r.date.getDate() - 1) / (daysInMonth - 1)) * 100}%`, width: size, height: size, borderRadius: size / 2, marginLeft: -size / 2,
-                          backgroundColor: r.paid ? Corpus.income : late ? Corpus.danger : Corpus.card, borderColor: r.paid ? Corpus.income : late ? Corpus.danger : Corpus.text }]} />
+                          backgroundColor: r.paid ? hp.fg : late ? Corpus.danger : Corpus.sheen, borderColor: r.paid ? hp.fg : late ? Corpus.danger : hp.fg }]} />
                       );
                     })}
-                    <View style={[styles.today, { left: `${((now.getDate() - 1) / (daysInMonth - 1)) * 100}%` }]} />
+                    <View style={[styles.today, { backgroundColor: hp.icon, left: `${((now.getDate() - 1) / (daysInMonth - 1)) * 100}%` }]} />
                   </View>
                   <View style={styles.railEnds}>
-                    <Text style={styles.railText}>1 {monthName.slice(0, 3)}</Text>
-                    <Text style={styles.railText}>Filled: paid. Hollow: to pay</Text>
-                    <Text style={styles.railText}>{daysInMonth}</Text>
+                    <Text style={[styles.railText, { color: hp.fg }]}>1 {monthName.slice(0, 3)}</Text>
+                    <Text style={[styles.railText, { color: hp.fg }]}>Filled: paid. Hollow: to pay</Text>
+                    <Text style={[styles.railText, { color: hp.fg }]}>{daysInMonth}</Text>
                   </View>
                 </View>
               )}
 
-              <View style={styles.strip}>
+              <View style={[styles.strip, { borderTopColor: hp.fg + '1F' }]}>
                 <View style={styles.stat}>
-                  <Text style={styles.statLabel}>A usual month</Text>
-                  <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(monthly))}</Text>
+                  <Text style={[styles.statLabel, { color: hp.fg }]}>A usual month</Text>
+                  <Text style={[styles.statValue, { color: hp.fg }]} numberOfLines={1}>{formatINR(Math.round(monthly))}</Text>
                 </View>
-                <View style={[styles.stat, styles.statRule]}>
-                  <Text style={styles.statLabel}>A year</Text>
-                  <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(yearly))}</Text>
+                <View style={[styles.stat, styles.statRule, { borderLeftColor: hp.fg + '1F' }]}>
+                  <Text style={[styles.statLabel, { color: hp.fg }]}>A year</Text>
+                  <Text style={[styles.statValue, { color: hp.fg }]} numberOfLines={1}>{formatINR(Math.round(yearly))}</Text>
                 </View>
               </View>
             </View>
@@ -333,33 +381,6 @@ export default function BillsScreen() {
                 </View>
                 <Ionicons name="chevron-forward" size={16} color={Pastel.lilac.fg} />
               </Tap>
-            )}
-
-            {ratio !== null && (
-              <View style={styles.card}>
-                <View style={styles.cardHead}>
-                  <Text style={styles.cardTitle} accessibilityRole="header">Share of your income</Text>
-                  <Text style={[styles.cardSide, ratio > 50 && { color: Corpus.warning }]}>{ratio}%</Text>
-                </View>
-                <Bullet value={Math.min(ratio, 100)} limit={100} pace={0.5} color={ratio > 50 ? Corpus.warning : Corpus.income} height={10} appear={t} />
-                <Text style={styles.rowNote}>
-                  {ratio <= 50 ? 'Healthy. The tick marks 50%, a common upper limit for fixed costs.' : 'Above 50%, the common upper limit for fixed costs (the tick). Worth reviewing subscriptions.'}
-                </Text>
-              </View>
-            )}
-
-            {loans.length > 0 && loanBills[0] && (
-              <View style={styles.sticky}>
-                <View style={styles.tape} pointerEvents="none" />
-                <Text style={styles.noteLabel}>Worth a look</Text>
-                <Text style={styles.noteTitle}>{formatINR(Math.round(totalOwed))} still owed</Text>
-                <Text style={styles.noteText}>
-                  Across {loans.length} loan{loans.length === 1 ? '' : 's'}, with {formatINR(Math.round(interestAhead))} of interest still ahead. Paying a little early cuts that.
-                </Text>
-                <Tap onPress={() => openBill(loanBills[0])} scaleTo={0.96} style={styles.noteBtn} accessibilityRole="button">
-                  <Text style={styles.noteBtnText}>{loans.length === 1 ? `See how with ${loanBills[0].name}` : 'See how'}</Text>
-                </Tap>
-              </View>
             )}
 
             {group('Needs your amount', attention,
@@ -407,7 +428,8 @@ export default function BillsScreen() {
         )}
       </Screen>
 
-      <BillSheet mode={mode} onClose={() => setMode(null)} onSave={save} onDelete={remove} />
+      <BillSheet mode={mode} onClose={() => setMode(null)} onSave={save} onDelete={remove} onAddCard={openCard} />
+      {addingCard && <AccountSheet initialType="credit" isDefault={false} onClose={() => setAddingCard(false)} onSave={(a) => saveCard(a)} />}
       <PayBillSheet bill={paying} onClose={() => setPaying(null)} onPay={pay} onSkip={skip} />
     </>
   );

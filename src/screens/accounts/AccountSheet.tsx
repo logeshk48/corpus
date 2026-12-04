@@ -68,7 +68,7 @@ export default function AccountSheet({ editing, isDefault, onClose, onSave, onDe
 
   return (
     <Sheet
-      title={editing ? editing.name : 'New account'}
+      title={editing ? editing.name : credit ? 'New credit card' : 'New account'}
       subtitle={accountTypeMeta(type).hint}
       onClose={onClose}
       footer={
