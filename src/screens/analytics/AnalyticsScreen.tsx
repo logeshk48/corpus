@@ -1,11 +1,12 @@
 import AreaTrend from '@/components/charts/AreaTrend';
-import RadialRings from '@/components/charts/RadialRings';
+import BezelRing from '@/components/charts/BezelRing';
+import Orbits from '@/components/fx/Orbits';
+import { useEntrance } from '@/hooks/useEntrance';
 import YearHeatmap from '@/components/charts/YearHeatmap';
 import PaperBand, { paper } from '@/components/fx/PaperBand';
-import Shine from '@/components/fx/Shine';
 import { TAB_BAR_SPACE } from '@/components/GlassTabBar';
 import { IconChip, Odometer, PillTabs, Segmented, Tap } from '@/components/ui';
-import { CategoryChip, Chip, Corpus, Font, Pastel, tabular, Type } from '@/constants/theme';
+import { CategoryChip, Chip, Corpus, Font, Pastel, PastelBright, tabular, Type } from '@/constants/theme';
 import { useIncomeStreams } from '@/hooks/useIncomeStreams';
 import { useSettings } from '@/hooks/useSettings';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -85,12 +86,9 @@ export default function AnalyticsScreen() {
   const empty = totals.income === 0 && totals.spent === 0;
   const d = change(totals.spent, prev.spent);
 
-  // Rings for the top 4 categories (the legend also lists everything else together)
-  const top = categories.slice(0, 4);
-  const rest = categories.slice(4).reduce((a, c) => a + c.amount, 0);
-  const slices = [...top.map((c) => ({ id: c.id, value: c.amount, color: CategoryChip[c.id] ?? Chip.gray, label: c.label, share: c.share })),
-    ...(rest > 0 ? [{ id: 'rest', value: rest, color: Chip.gray, label: 'Everything else', share: totals.spent ? rest / totals.spent : 0 }] : [])];
   const pct = (sh: number) => `${Math.round(sh * (sh <= 1 ? 100 : 1))}%`;
+  const hp = PastelBright.mint; // the headline card's paper (the band is sky, the story card under it lilac)
+  const ringT = useEntrance(900, loading ? 0 : 1);
 
   const pace = monthPace(transactions, month, settings.monthlyBudget);
   const week = weekdayPattern(transactions);
@@ -217,56 +215,58 @@ export default function AnalyticsScreen() {
             })}
           </ScrollView>
 
-          {/* the headline: how much, the change, and where it went */}
-          <Animated.View key={month} entering={FadeInDown.duration(320)} style={[s.card, s.hero]}>
-            <Shine />
+          {/* the headline, in the same design as Today: mint paper with orbit lines, the amount like a price tag,
+              a dark pill with the change, three bezel rings for the biggest categories, and the readings */}
+          <Animated.View key={month} entering={FadeInDown.duration(320)} style={[s.hero, { backgroundColor: hp.bg }]}>
+            <Orbits ink={hp.fg} body={hp.icon} turn={2.6} />
             {loading ? <View style={{ height: 160 }} /> : empty ? (
               <View style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
-                <IconChip icon="bar-chart" color={Chip.blue} size={48} />
-                <Text style={s.cardTitle}>Nothing logged in {monthLabel(month, 'short')}</Text>
-                <Text style={[s.meta, { textAlign: 'center' }]}>Add what you spend and what comes in, and your month shows up here.</Text>
+                <IconChip icon="bar-chart" color={hp.icon} size={48} />
+                <Text style={[s.cardTitle, { color: hp.fg }]}>Nothing logged in {monthLabel(month, 'short')}</Text>
+                <Text style={[s.meta, { textAlign: 'center', color: hp.fg }]}>Add what you spend and what comes in, and your month shows up here.</Text>
               </View>
             ) : (
               <>
-                <View style={s.heroRow}>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={s.lead}>You spent</Text>
-                    <Odometer value={formatINR(Math.round(totals.spent))} style={s.big} lineHeight={48} />
-                    <Text style={s.soft}>{isCurrent ? 'so far.' : `in ${monthLabel(month, 'long').split(' ')[0]}.`}</Text>
-                    {d !== null && (
-                      <View style={[s.delta, { backgroundColor: d > 0 ? Corpus.dangerTint : Corpus.incomeTint }]}>
-                        <Ionicons name={d > 0 ? 'arrow-up' : d < 0 ? 'arrow-down' : 'remove'} size={13} color={d > 0 ? Corpus.danger : Corpus.income} />
-                        <Text style={[s.deltaText, { color: d > 0 ? Corpus.danger : Corpus.income }]}>{d === 0 ? `Same as ${vs}` : Math.abs(d) > 200 ? `${formatINR(Math.abs(totals.spent - prev.spent))} ${d > 0 ? 'more' : 'less'} than ${vs}` : `${Math.abs(d)}% ${d > 0 ? 'more' : 'less'} than ${vs}`}</Text>
-                      </View>
-                    )}
-                  </View>
-                  {slices.length > 0 && (
-                    <RadialRings data={slices.filter((x) => x.id !== 'rest')} size={128}>
-                      <Text style={s.donutNum}>{categories.length}</Text>
-                    </RadialRings>
+                <View style={s.heroHead}>
+                  <Text style={[s.lead, { color: hp.fg }]}>You spent</Text>
+                  {d !== null && (
+                    <View style={[s.delta, { backgroundColor: hp.fg }]}>
+                      <Ionicons name={d > 0 ? 'arrow-up' : d < 0 ? 'arrow-down' : 'remove'} size={12} color={hp.bg} />
+                      <Text style={[s.deltaText, { color: hp.bg }]} numberOfLines={1}>{d === 0 ? `Same as ${vs}` : Math.abs(d) > 200 ? `${formatINR(Math.abs(totals.spent - prev.spent))} ${d > 0 ? 'more' : 'less'}` : `${Math.abs(d)}% ${d > 0 ? 'more' : 'less'}`}</Text>
+                    </View>
                   )}
                 </View>
-                {slices.length > 0 && (
-                  <View style={s.legendList}>
-                    {slices.map((sl) => (
-                      <View key={sl.id} style={s.legendRow}>
-                        <View style={[s.dot, { backgroundColor: sl.color }]} />
-                        <Text style={[s.legendLabel, { flex: 1 }]} numberOfLines={1}>{sl.label}</Text>
-                        <Text style={s.meta}>{pct(sl.share)}</Text>
-                        <Text style={s.legendAmt}>{formatINR(Math.round(sl.value))}</Text>
-                      </View>
-                    ))}
+                <View style={s.figure}>
+                  <Text style={[s.rupee, { color: hp.fg }]}>₹</Text>
+                  <Odometer value={formatINR(Math.round(totals.spent)).replace('₹', '')} style={StyleSheet.flatten([s.big, { color: hp.fg }])} lineHeight={48} />
+                  <Text style={[s.soft, { color: hp.fg }]}>{isCurrent ? 'so far' : `in ${monthLabel(month, 'long').split(' ')[0]}`}</Text>
+                </View>
+                <Text style={[s.heroLine, { color: hp.fg }]}>{d === null || d === 0 ? `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'} this month.` : `${d > 0 ? 'More' : 'Less'} than ${vs} by this point.`}</Text>
+
+                {categories.length > 0 && (
+                  <View style={s.ringsRow}>
+                    {categories.slice(0, 3).map((c, i) => {
+                      const color = [hp.fg, hp.icon, hp.fg + 'A6'][i];
+                      return (
+                        <Tap key={c.id} onPress={() => router.push(`/category/${c.id}?month=${month}` as Href)} style={s.ringCol} accessibilityRole="button" accessibilityLabel={`${c.label}: ${formatINR(Math.round(c.amount))}, ${pct(c.share)} of spending`}>
+                          <BezelRing frac={c.share} t={ringT} color={color} track={hp.fg + '17'} center={pct(c.share)} />
+                          <Text style={[s.ringLabel, { color: hp.fg }]} numberOfLines={1}>{c.label}</Text>
+                          <Text style={[s.ringSub, { color: hp.fg }]} numberOfLines={1}>{formatINR(Math.round(c.amount))}</Text>
+                        </Tap>
+                      );
+                    })}
                   </View>
                 )}
-                <View style={s.strip}>
-                  <View style={s.stat}><Text style={s.meta}>Came in</Text><Text style={s.statNum}>{formatINR(totals.income)}</Text></View>
-                  <View style={[s.stat, s.ruled]}>
-                    <Text style={s.meta}>Kept</Text>
-                    <Text style={[s.statNum, totals.saved < 0 && { color: Corpus.danger }]}>{totals.saved < 0 ? '−' : ''}{formatINR(Math.abs(totals.saved))}</Text>
+
+                <View style={[s.strip, { borderTopColor: hp.fg + '1F' }]}>
+                  <View style={s.stat}><Text style={[s.meta, { color: hp.fg }]}>Came in</Text><Text style={[s.statNum, { color: hp.fg }]}>{formatINR(totals.income)}</Text></View>
+                  <View style={[s.stat, s.ruled, { borderLeftColor: hp.fg + '1F' }]}>
+                    <Text style={[s.meta, { color: hp.fg }]}>Kept</Text>
+                    <Text style={[s.statNum, { color: totals.saved < 0 ? Corpus.danger : hp.fg }]}>{totals.saved < 0 ? '−' : ''}{formatINR(Math.abs(totals.saved))}</Text>
                   </View>
-                  <View style={[s.stat, s.ruled]}>
-                    <Text style={s.meta}>Of income</Text>
-                    <Text style={[s.statNum, totals.savingsRate !== null && totals.savingsRate >= 20 && { color: Corpus.income }]}>{totals.savingsRate !== null ? `${totals.savingsRate}%` : 'None'}</Text>
+                  <View style={[s.stat, s.ruled, { borderLeftColor: hp.fg + '1F' }]}>
+                    <Text style={[s.meta, { color: hp.fg }]}>Of income</Text>
+                    <Text style={[s.statNum, { color: hp.fg }]}>{totals.savingsRate !== null ? `${totals.savingsRate}%` : 'None'}</Text>
                   </View>
                 </View>
               </>
@@ -300,23 +300,25 @@ const s = StyleSheet.create({
   mPillOn: { backgroundColor: Corpus.gold, borderColor: Corpus.gold },
   mText: { fontSize: Type.body, fontFamily: Font.display, color: Corpus.text },
   card: { backgroundColor: Corpus.card, borderRadius: 24, padding: 18, gap: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: Corpus.border },
-  hero: { overflow: 'hidden', gap: 16 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  lead: { fontSize: Type.title, fontFamily: Font.displayBold, color: Corpus.text },
-  soft: { fontSize: Type.h2, fontFamily: Font.serif, color: Corpus.text, marginTop: -4, marginBottom: 4 },
-  big: { fontSize: Type.hero, fontFamily: Font.displayBold, color: Corpus.text, letterSpacing: -1.4, ...tabular },
+  hero: { overflow: 'hidden', borderRadius: 28, padding: 18 },
+  heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  figure: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 6 },
+  rupee: { fontSize: Type.h2, fontFamily: Font.display, opacity: 0.7, marginRight: -3 },
+  heroLine: { fontSize: Type.bodyLg, opacity: 0.85, marginTop: 2 },
+  ringsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  ringCol: { flex: 1, alignItems: 'center', gap: 1 },
+  ringLabel: { fontSize: Type.small, opacity: 0.75, marginTop: 4 },
+  ringSub: { fontSize: Type.body, fontFamily: Font.displayBold, ...tabular },
+  lead: { fontSize: Type.label, fontFamily: Font.display, color: Corpus.text },
+  soft: { fontSize: Type.h2, fontFamily: Font.serif, color: Corpus.text, opacity: 0.75 },
+  big: { fontSize: Type.hero, fontFamily: Font.displayBold, color: Corpus.text, letterSpacing: -1.2, ...tabular },
   delta: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   deltaText: { fontSize: Type.small, fontFamily: Font.display, ...tabular },
-  donutNum: { fontSize: Type.h2, fontFamily: Font.displayBold, color: Corpus.text, ...tabular },
   donutLabel: { fontSize: Type.micro, color: Corpus.textMuted },
-  legendList: { gap: 8 },
-  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  legendLabel: { fontSize: Type.body, color: Corpus.text },
-  legendAmt: { fontSize: Type.body, fontFamily: Font.displayBold, color: Corpus.text, minWidth: 74, textAlign: 'right', ...tabular },
-  strip: { flexDirection: 'row', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Corpus.border },
+  strip: { flexDirection: 'row', paddingTop: 12, marginTop: 14, borderTopWidth: 1, borderTopColor: Corpus.border },
   stat: { flex: 1, gap: 2 },
-  ruled: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: Corpus.border, paddingLeft: 12 },
+  ruled: { borderLeftWidth: 1, borderLeftColor: Corpus.border, paddingLeft: 12 },
   statNum: { fontSize: Type.title, fontFamily: Font.displayBold, color: Corpus.text, ...tabular },
   cardHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   cardTitle: { fontSize: Type.title, fontFamily: Font.displayBold, color: Corpus.text, letterSpacing: -0.2 },
