@@ -34,7 +34,7 @@ export default function BezelRing({ frac, t = 1, color, track, center, unit, siz
         {v > 0.004 && <Circle cx={c + Math.cos(end) * r} cy={c + Math.sin(end) * r} r={w / 2 + 1.5} fill={Corpus.sheen} stroke={color} strokeWidth={2.5} />}
       </Svg>
       <View style={st.in} pointerEvents="none">
-        <Text style={[st.value, { color }]} numberOfLines={1}>{center}</Text>
+        <Text style={[st.value, { color }, S < 80 && st.valueSm]} numberOfLines={1}>{center}</Text>
         {unit ? <Text style={[st.unit, { color }]}>{unit}</Text> : null}
       </View>
     </View>
@@ -44,5 +44,6 @@ export default function BezelRing({ frac, t = 1, color, track, center, unit, siz
 const st = StyleSheet.create({
   in: { position: 'absolute', alignItems: 'center' },
   value: { fontSize: Type.title, fontFamily: Font.displayBold, letterSpacing: -0.4, ...tabular },
+  valueSm: { fontSize: Type.small },
   unit: { fontSize: Type.caption, marginTop: -2 },
 });

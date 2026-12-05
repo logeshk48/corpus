@@ -84,7 +84,7 @@ export default function BudgetsScreen() {
           </View>
         ) : (
           <>
-            <BudgetSummary spent={summary.spent} limit={summary.limit} monthly={monthly} onEditMonthly={() => setEditingId(MONTHLY)} />
+            <BudgetSummary spent={summary.spent} limit={summary.limit} monthly={monthly} limitsOk={active.filter((b) => b.state === 'ok').length} limitsCount={active.length} onEditMonthly={() => setEditingId(MONTHLY)} />
 
             {active.length === 0 && (
               <Text style={styles.lead}>Set a limit on the categories you want to watch. Corpus tracks them as you spend and tells you what’s left a day.</Text>
