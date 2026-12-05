@@ -1,9 +1,9 @@
-import Bullet from '@/components/charts/Bullet';
-import Shine from '@/components/fx/Shine';
+import BezelRing from '@/components/charts/BezelRing';
+import Orbits from '@/components/fx/Orbits';
 import { askWeb } from '@/services/confirm';
 import { Button, IconChip, Screen } from '@/components/ui';
 import { findCategory } from '@/constants/categories';
-import { Chip, Corpus } from '@/constants/theme';
+import { Chip, Corpus, PastelBright } from '@/constants/theme';
 import { useTween } from '@/hooks/useTween';
 import { useEntrance } from '@/hooks/useEntrance';
 import { useToast } from '@/context/ToastContext';
@@ -92,6 +92,13 @@ export default function VaultsScreen() {
   const showTip = tip && tip.income.id !== dismissedTip;
 
   const totalV = useTween(loading ? 0 : total);
+  const hp = PastelBright.mint; // the headline's paper (the band is butter)
+  const goalJars = vaults.filter((v) => v.goal);
+  const goalTotal = goalJars.reduce((a, v) => a + v.goal!, 0);
+  const goalSaved = goalJars.reduce((a, v) => a + Math.min(savedOf(v), v.goal!), 0);
+  const today = new Date();
+  const daysIn = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const daysLeft = daysIn - today.getDate() + 1;
   const t = useEntrance(800, loading);
 
   const createJar = async (vault: NewVault) => {
@@ -189,34 +196,53 @@ export default function VaultsScreen() {
           </>
         ) : (
           <>
-            <View style={styles.hero}>
-              <Shine />
-              <Text style={styles.heroLabel}>Saved for your goals</Text>
-              <Text style={styles.heroAmount} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(totalV))}</Text>
-              <View style={styles.heroLine}>
-                <Text style={styles.heroSub}>
-                  {invested > 0 ? `${compactINR(cashTotal)} cash, ${compactINR(invested)} invested. ` : ''}
-                  {addedThisMonth > 0 ? `${formatINR(addedThisMonth)} added this month` : 'Nothing added this month yet'}
-                </Text>
-                {streak > 0 && (
-                  <View style={styles.streak} accessibilityLabel={`${streak} month saving streak`}>
-                    <Ionicons name="flame" size={13} color={Chip.orange} />
-                    <Text style={styles.streakText}>{streak}-month streak</Text>
+            {/* the headline in the Today design: mint paper with orbit lines, the total like a price tag,
+                three bezel rings (goals reached, this month's plan, month left) and what's next */}
+            <View style={[styles.hero, { backgroundColor: hp.bg }]}>
+              <Orbits ink={hp.fg} body={hp.icon} turn={2.3} />
+              <View style={styles.heroHead}>
+                <Text style={[styles.heroLabel, { color: hp.fg }]}>Saved for your goals</Text>
+                {streak > 0 ? (
+                  <View style={[styles.heroPill, { backgroundColor: hp.fg }]} accessibilityLabel={`${streak} month saving streak`}>
+                    <Ionicons name="flame" size={12} color={hp.bg} />
+                    <Text style={[styles.heroPillText, { color: hp.bg }]}>{streak}-month streak</Text>
                   </View>
-                )}
+                ) : addedThisMonth > 0 ? (
+                  <View style={[styles.heroPill, { backgroundColor: hp.fg }]}><Ionicons name="trending-up" size={12} color={hp.bg} /><Text style={[styles.heroPillText, { color: hp.bg }]}>Growing</Text></View>
+                ) : null}
+              </View>
+              <View style={styles.heroFigure}>
+                <Text style={[styles.heroRupee, { color: hp.fg }]}>₹</Text>
+                <Text style={[styles.heroAmount, { color: hp.fg }]} numberOfLines={1}>{formatINR(Math.round(totalV)).replace('₹', '')}</Text>
+                <Text style={[styles.heroSoft, { color: hp.fg }]}>saved</Text>
+              </View>
+              <Text style={[styles.heroSub, { color: hp.fg }]}>
+                {invested > 0 ? `${compactINR(cashTotal)} cash, ${compactINR(invested)} invested. ` : ''}
+                {addedThisMonth > 0 ? `${formatINR(addedThisMonth)} added this month` : 'Nothing added this month yet'}
+              </Text>
+
+              <View style={styles.heroRings}>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={goalTotal ? goalSaved / goalTotal : 0} t={t} color={hp.fg} track={hp.fg + '17'} center={goalTotal ? `${Math.round((goalSaved / goalTotal) * 100)}%` : '—'} />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Goals</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{goalTotal ? `of ${compactINR(goalTotal)}` : 'none set'}</Text>
+                </View>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={planTotal ? planDone / planTotal : 0} t={t} color={hp.icon} track={hp.fg + '17'} center={planTotal ? `${Math.round((planDone / planTotal) * 100)}%` : '—'} />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>This month</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{planTotal ? `${compactINR(planDone)} of ${compactINR(planTotal)}` : 'no plan'}</Text>
+                </View>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={daysLeft / daysIn} t={t} color={hp.fg + 'A6'} track={hp.fg + '17'} center={`${daysLeft}`} unit="days" />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Month left</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]}>to add</Text>
+                </View>
               </View>
 
               {planTotal > 0 && (
-                <View style={styles.plan} accessible accessibilityLabel={`This month's plan: ${formatINR(planDone)} of ${formatINR(planTotal)}`}>
-                  <View style={styles.planRow}>
-                    <Text style={styles.planLabel}>This month’s plan</Text>
-                    <Text style={styles.planValue}>{formatINR(planDone)} of {formatINR(planTotal)}</Text>
-                  </View>
-                  <Bullet value={planDone} limit={planTotal} color={planDone >= planTotal ? Corpus.income : Corpus.text} height={10} appear={t} />
-                  <Text style={styles.planHint}>
-                    {planDone >= planTotal ? 'Every goal is on schedule this month' : `${formatINR(planTotal - planDone)} more keeps every goal on schedule`}
-                  </Text>
-                </View>
+                <Text style={[styles.heroFoot, { color: hp.fg, borderTopColor: hp.fg + '1F' }]}>
+                  {planDone >= planTotal ? 'Every goal is on schedule this month.' : `${formatINR(planTotal - planDone)} more this month keeps every goal on schedule.`}
+                </Text>
               )}
             </View>
 
