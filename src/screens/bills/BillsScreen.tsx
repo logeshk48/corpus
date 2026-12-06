@@ -3,7 +3,7 @@ import Orbits from '@/components/fx/Orbits';
 import { Button, Group, IconChip, Screen, Tap } from '@/components/ui';
 import { useIous } from '@/hooks/useIous';
 import { ageLabel, byPerson } from '@/utils/iou';
-import DueRow from './components/DueRow';
+import DueCard from './components/DueCard';
 import EmiCard from './components/EmiCard';
 import AccountSheet from '@/screens/accounts/AccountSheet';
 import { addAccount } from '@/services/accounts';
@@ -398,24 +398,46 @@ export default function BillsScreen() {
                 {emiRows.map((b) => <EmiCard key={b.id} bill={b} onOpen={() => openBill(b)} onPay={() => setPaying(b)} />)}
               </View>
             )}
-            {section('Credit cards', `${formatINR(Math.round(cardTotal))} to pay`, cardDues.map((a) => {
-              const d = nextCardDue(a);
-              const used = a.creditLimit ? Math.round((a.balance / a.creditLimit) * 100) : null;
-              return (
-                <DueRow key={a.id} date={d?.due} daysLeft={d?.daysLeft} icon="card" title={a.name}
-                  sub={[d ? (d.daysLeft < 0 ? `Was due ${shortDate(d.due)}` : d.daysLeft === 0 ? 'Pay today' : `Pay by ${shortDate(d.due)}`) : 'No due date set', used !== null ? `${used}% of limit used` : null].filter(Boolean).join(', ')}
-                  amount={formatINR(Math.round(a.balance))} amountSub="to pay" onPress={() => router.push('/accounts' as Href)} />
-              );
-            }))}
-            {section('Money you borrowed', `${formatINR(Math.round(borrowedTotal))} to repay`, borrowed.map((p) => {
-              const due = p.open.filter((i) => i.direction === 'borrowed' && i.dueDate).map((i) => new Date(i.dueDate!)).sort((x, y) => x.getTime() - y.getTime())[0];
-              const days = due ? Math.round((new Date(due.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86_400_000) : undefined;
-              return (
-                <DueRow key={p.key} date={due} daysLeft={p.overdue ? -1 : days} icon="person" title={p.person}
-                  sub={p.overdue ? 'Overdue' : due ? `Pay back by ${shortDate(due)}` : p.oldestOpen ? `Borrowed ${ageLabel(p.oldestOpen)}` : 'Borrowed'}
-                  amount={formatINR(Math.round(-p.net))} amountSub="to repay" onPress={() => router.push('/ious' as Href)} />
-              );
-            }))}
+            {/* credit cards and money you borrowed: cards in the same family as the EMI cards */}
+            {cardDues.length > 0 && (
+              <View style={{ gap: 10 }}>
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle} accessibilityRole="header">Credit cards</Text>
+                  <Text style={styles.sectionMeta}>{formatINR(Math.round(cardTotal))} to pay</Text>
+                </View>
+                {cardDues.map((a) => {
+                  const d = nextCardDue(a);
+                  const usedFrac = a.creditLimit ? a.balance / a.creditLimit : null;
+                  return (
+                    <DueCard key={a.id} tone="peach" icon="card" title={a.name} amount={a.balance} amountSub="to pay"
+                      pill={d ? (d.daysLeft < 0 ? `${-d.daysLeft} day${d.daysLeft === -1 ? '' : 's'} late` : d.daysLeft === 0 ? 'Pay today' : `Pay by ${shortDate(d.due)}`) : 'No due date'}
+                      late={!!d && d.daysLeft < 0} soon={!!d && d.daysLeft >= 0 && d.daysLeft <= 3}
+                      line={[a.statementDay ? `Bill made on the ${a.statementDay}${a.statementDay === 1 ? 'st' : a.statementDay === 2 ? 'nd' : a.statementDay === 3 ? 'rd' : 'th'}` : null, a.creditLimit ? `${formatINR(Math.round(a.creditLimit - a.balance))} of the limit free` : 'Add a limit to see how much is free'].filter(Boolean).join('. ')}
+                      ring={usedFrac !== null ? { frac: Math.min(1, usedFrac), center: `${Math.round(usedFrac * 100)}%`, label: 'of limit' } : undefined}
+                      onPress={() => router.push('/accounts' as Href)} />
+                  );
+                })}
+              </View>
+            )}
+            {borrowed.length > 0 && (
+              <View style={{ gap: 10 }}>
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle} accessibilityRole="header">Money you borrowed</Text>
+                  <Text style={styles.sectionMeta}>{formatINR(Math.round(borrowedTotal))} to repay</Text>
+                </View>
+                {borrowed.map((p) => {
+                  const due = p.open.filter((i) => i.direction === 'borrowed' && i.dueDate).map((i) => new Date(i.dueDate!)).sort((x, y) => x.getTime() - y.getTime())[0];
+                  const days = due ? Math.round((new Date(due.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86_400_000) : undefined;
+                  return (
+                    <DueCard key={p.key} tone="rose" initial={p.person.slice(0, 1).toUpperCase()} title={p.person} amount={-p.net} amountSub="to repay"
+                      pill={p.overdue ? 'Overdue' : due ? `Pay back by ${shortDate(due)}` : 'No date'}
+                      late={p.overdue} soon={days !== undefined && days >= 0 && days <= 3}
+                      line={`${p.oldestOpen ? `Borrowed ${ageLabel(p.oldestOpen)}` : 'Borrowed'}${p.open.length > 1 ? `, ${p.open.length} times` : ''}. Tap to settle or set a date.`}
+                      onPress={() => router.push('/ious' as Href)} />
+                  );
+                })}
+              </View>
+            )}
             {section('Other bills', `${formatINR(monthlyBillsTotal(others))} a month`, otherRows.map(billRow))}
 
             <BillCalendar bills={bills} onOpen={openBill} onPay={setPaying} />
