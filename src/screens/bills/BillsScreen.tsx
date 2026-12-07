@@ -333,7 +333,7 @@ export default function BillsScreen() {
                       const late = !r.paid && r.date.getDate() < now.getDate();
                       return (
                         <View key={r.bill.id} style={[styles.railDot, { left: `${((r.date.getDate() - 1) / (daysInMonth - 1)) * 100}%`, width: size, height: size, borderRadius: size / 2, marginLeft: -size / 2,
-                          backgroundColor: r.paid ? hp.fg : late ? Corpus.danger : Corpus.sheen, borderColor: r.paid ? hp.fg : late ? Corpus.danger : hp.fg }]} />
+                          backgroundColor: r.paid ? hp.fg : late ? Corpus.danger : hp.bg, borderColor: r.paid ? hp.fg : late ? Corpus.danger : hp.fg }]} />
                       );
                     })}
                     <View style={[styles.today, { backgroundColor: hp.icon, left: `${((now.getDate() - 1) / (daysInMonth - 1)) * 100}%` }]} />

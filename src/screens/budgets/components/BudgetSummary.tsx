@@ -45,8 +45,8 @@ export default function BudgetSummary({ spent, limit, monthly, limitsOk, limitsC
         <Text style={[styles.label, ink]}>{month()} budget</Text>
         {ui && (
           <View style={[styles.pill, { backgroundColor: pace === 'over' ? Corpus.danger : pace === 'fast' ? Corpus.warning : p.fg }]}>
-            <Ionicons name={ui.icon} size={12} color={pace === 'onTrack' ? p.bg : Corpus.sheen} />
-            <Text style={[styles.pillText, { color: pace === 'onTrack' ? p.bg : Corpus.sheen }]}>{ui.label}</Text>
+            <Ionicons name={ui.icon} size={12} color={pace === 'onTrack' ? p.bg : Corpus.onGold} />
+            <Text style={[styles.pillText, { color: pace === 'onTrack' ? p.bg : Corpus.onGold }]}>{ui.label}</Text>
           </View>
         )}
       </View>

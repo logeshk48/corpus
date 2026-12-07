@@ -41,8 +41,8 @@ export default function EmiCard({ bill, onOpen, onPay }: { bill: Bill; onOpen: (
   const n = nextDue(bill);
   const waiting = dueThisMonth(bill) && !isPaidThisMonth(bill);
   const pill = !bill.active ? { text: 'Paused', bg: p.fg + '1F', fg: p.fg }
-    : waiting && n.daysAway < 0 ? { text: `${-n.daysAway} day${n.daysAway === -1 ? '' : 's'} late`, bg: Corpus.danger, fg: Corpus.sheen }
-    : waiting && n.daysAway === 0 ? { text: 'Due today', bg: Corpus.warning, fg: Corpus.sheen }
+    : waiting && n.daysAway < 0 ? { text: `${-n.daysAway} day${n.daysAway === -1 ? '' : 's'} late`, bg: Corpus.danger, fg: Corpus.onGold }
+    : waiting && n.daysAway === 0 ? { text: 'Due today', bg: Corpus.warning, fg: Corpus.onGold }
     : waiting ? { text: `Due ${shortDate(n.date)}`, bg: p.fg, fg: p.bg }
     : isSkippedThisMonth(bill) ? { text: `Skipped. Next ${shortDate(n.date)}`, bg: p.fg + '1F', fg: p.fg }
     : { text: `Paid. Next ${shortDate(n.date)}`, bg: p.fg, fg: p.bg };

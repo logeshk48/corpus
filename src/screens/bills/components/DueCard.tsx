@@ -15,7 +15,7 @@ export default function DueCard({ tone, icon, initial, title, amount, amountSub,
   const p = PastelBright[tone];
   const ink = { color: p.fg };
   const pillBg = late ? Corpus.danger : soon ? Corpus.warning : p.fg;
-  const pillFg = late || soon ? Corpus.sheen : p.bg;
+  const pillFg = late || soon ? Corpus.onGold : p.bg; // readable on amber and red in both themes
   return (
     <Tap onPress={onPress} scaleTo={0.985} style={[s.card, { backgroundColor: p.bg }]} accessibilityRole="button"
       accessibilityLabel={`${title}: ${formatINR(Math.round(amount))} ${amountSub}. ${pill}. ${line}`}>
