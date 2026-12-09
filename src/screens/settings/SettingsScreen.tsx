@@ -18,6 +18,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import DeleteAccountSheet from './components/DeleteAccountSheet';
+import FeedbackSheet from './components/FeedbackSheet';
 import NotificationsSheet, { MODES, NOTIFY, quietLabel } from './components/NotificationsSheet';
 import ValueSheet, { type ValueKind } from './components/ValueSheet';
 
@@ -31,6 +32,7 @@ export default function SettingsScreen() {
   const [edit, setEdit] = useState<ValueKind | null>(null);
   const [notifs, setNotifs] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [feedback, setFeedback] = useState(false);
   const [smsOn, setSmsOn] = useState(smsEnabled());
 
   const name = settings.displayName || user?.email?.split('@')[0] || 'You';
@@ -107,6 +109,10 @@ export default function SettingsScreen() {
         <GroupRow icon="cash" color={Chip.green} title="Currency" value="Indian rupee (₹)" />
       </Group>
 
+      <Group title="Help us improve">
+        <GroupRow icon="chatbubble-ellipses" color={Chip.pink} title="Send feedback" subtitle="Something broke, an idea, or what you like" onPress={() => setFeedback(true)} />
+      </Group>
+
       <Group title="Your data">
         <GroupRow icon="document-text" color={Chip.blue} title="Reports and export" subtitle="Monthly reports and a CSV of every entry" onPress={() => router.push('/reports' as Href)} />
       </Group>
@@ -123,6 +129,7 @@ export default function SettingsScreen() {
       </View>
 
       {edit && <ValueSheet kind={edit} settings={settings} onClose={() => setEdit(null)} />}
+      {feedback && <FeedbackSheet onClose={() => setFeedback(false)} />}
       {notifs && <NotificationsSheet settings={settings} onClose={() => setNotifs(false)} />}
       <DeleteAccountSheet visible={showDelete} onClose={() => setShowDelete(false)} onExport={() => { setShowDelete(false); router.push('/reports' as Href); }} />
     </Screen>

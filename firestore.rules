@@ -8,6 +8,18 @@ service cloud.firestore {
                          && request.auth.uid == userId;
     }
 
+    // Feedback from inside the app: anyone signed in can send one, for themselves,
+    // with a short message. Nobody can read, change or delete it from the app;
+    // the owner reads it in the Firebase console.
+    match /feedback/{id} {
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.kind in ['bug', 'idea', 'confusing', 'love']
+                    && request.resource.data.message is string
+                    && request.resource.data.message.size() > 0
+                    && request.resource.data.message.size() <= 2000;
+    }
+
     // Everything else stays locked
     match /{document=**} {
       allow read, write: if false;
