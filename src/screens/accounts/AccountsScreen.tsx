@@ -1,12 +1,13 @@
 import CandleChart from '@/components/charts/CandleChart';
-import Shine from '@/components/fx/Shine';
+import BezelRing from '@/components/charts/BezelRing';
+import Orbits from '@/components/fx/Orbits';
 import { askWeb } from '@/services/confirm';
 import Spark from '@/components/charts/Spark';
 import { Button, Group, IconChip, Screen, Tap } from '@/components/ui';
 import Receipt from '@/screens/analytics/components/Receipt';
 import { logoFor } from '@/utils/logos';
 import { findCategory } from '@/constants/categories';
-import { Chip, Corpus, Type } from '@/constants/theme';
+import { Chip, Corpus, PastelBright, Type } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useBills } from '@/hooks/useBills';
@@ -155,26 +156,51 @@ export default function AccountsScreen() {
   // nothing moved at all: skip the empty flat chart, the 'No change' pill says it
   const flat = candles.length >= 2 && candles.every((k) => k.open === candles[0].open && k.close === candles[0].open);
 
+  // the headline in the Today design: mint paper, orbit lines, the amount like a price tag, a dark pill
+  // with the change, three bezel rings (how long it lasts, card limit used, balances fresh), then the chart
+  const hp = PastelBright.mint;
+  const limitTotal = cards.reduce((a, x) => a + (x.creditLimit ?? 0), 0);
+  const cardUsed = limitTotal > 0 ? totals.cardDues / limitTotal : null;
+  const fresh = list.length - stale.length;
+  const lasts = health.runwayDays;
   const hero = (
-    <View style={styles.summary}>
-              <Shine />
-      <Text style={styles.label}>{scrubbing && cur ? `Closed ${candleLabel(cur) === 'Today' ? 'today' : candleLabel(cur)} at` : 'You have'}</Text>
-      <Text
-        style={[styles.big, { fontSize: formatINR(shown).length > 10 ? Type.amount : Type.hero }, shown < 0 && { color: Corpus.danger }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        accessibilityLabel={`You have ${formatINR(totals.have)} in ${money.length} account${money.length === 1 ? '' : 's'}`}
-      >
-        {formatINR(Math.round(scrubbing ? shown : haveV))}
-      </Text>
-      {!scrubbing && <Text style={styles.soft}>in hand.</Text>}
-      {candles.length >= 2 && (
-        <View style={[styles.change, { backgroundColor: change === 0 ? Corpus.cardAlt : up ? Corpus.incomeTint : Corpus.dangerTint }]}>
-          <Ionicons name={change === 0 ? 'remove' : up ? 'trending-up' : 'trending-down'} size={15} color={change === 0 ? Corpus.textMuted : up ? Corpus.income : Corpus.danger} />
-          <Text style={[styles.changeText, { color: change === 0 ? Corpus.textMuted : up ? Corpus.income : Corpus.danger }]}>
-            {change === 0 ? 'No change' : `${up ? 'Up' : 'Down'} ${formatINR(Math.abs(change))}${pct >= 0.1 ? ` (${pct.toFixed(1)}%)` : ''}`}
-            {scrubbing ? (range === 'days' ? ' that day' : ' that week') : range === 'days' ? ' in 2 weeks' : ' in 3 months'}
-          </Text>
+    <View style={[styles.summary, { backgroundColor: hp.bg }]}>
+      <Orbits ink={hp.fg} body={hp.icon} turn={2.4} />
+      <View style={styles.heroHead}>
+        <Text style={[styles.label, { color: hp.fg }]}>{scrubbing && cur ? `Closed ${candleLabel(cur) === 'Today' ? 'today' : candleLabel(cur)} at` : 'You have'}</Text>
+        {candles.length >= 2 && (
+          <View style={[styles.heroPill, { backgroundColor: change !== 0 && !up ? Corpus.danger : hp.fg }]}>
+            <Ionicons name={change === 0 ? 'remove' : up ? 'trending-up' : 'trending-down'} size={12} color={change !== 0 && !up ? Corpus.onGold : hp.bg} />
+            <Text style={[styles.heroPillText, { color: change !== 0 && !up ? Corpus.onGold : hp.bg }]} numberOfLines={1}>
+              {change === 0 ? 'No change' : `${up ? 'Up' : 'Down'} ${formatINR(Math.abs(change))}`}{scrubbing ? (range === 'days' ? ' that day' : ' that week') : range === 'days' ? ' in 2 weeks' : ' in 3 months'}
+            </Text>
+          </View>
+        )}
+      </View>
+      <View style={styles.heroFigure} accessibilityLabel={`You have ${formatINR(totals.have)} in ${money.length} account${money.length === 1 ? '' : 's'}`}>
+        <Text style={[styles.heroRupee, { color: hp.fg }]}>₹</Text>
+        <Text style={[styles.big, { color: shown < 0 ? Corpus.danger : hp.fg }]} numberOfLines={1}>{formatINR(Math.round(scrubbing ? shown : haveV)).replace('₹', '').replace('-', '−')}</Text>
+        {!scrubbing && <Text style={[styles.heroSoft, { color: hp.fg }]}>in hand</Text>}
+      </View>
+      {!scrubbing && <Text style={[styles.heroSub, { color: hp.fg }]}>{totals.cardDues > 0 ? `${formatINR(totals.net)} after ${formatINR(totals.cardDues)} card dues` : `Across ${money.length} account${money.length === 1 ? '' : 's'}, no card dues`}</Text>}
+
+      {!scrubbing && (
+        <View style={styles.heroRings}>
+          <View style={styles.heroRingCol}>
+            <BezelRing frac={lasts !== null ? Math.min(1, lasts / 30) : 0} t={t} color={lasts !== null && lasts < 15 ? Corpus.warning : hp.fg} track={hp.fg + '17'} center={lasts !== null ? `${lasts}` : '—'} unit={lasts !== null ? 'days' : undefined} />
+            <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Lasts</Text>
+            <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{lasts !== null ? `at ${formatINR(health.perDay)} a day` : 'needs a week'}</Text>
+          </View>
+          <Tap onPress={() => (cards.length ? setSheet({ editing: cards[0] }) : setSheet({ type: 'credit' }))} style={styles.heroRingCol} accessibilityRole="button" accessibilityLabel={cards.length ? 'Card limit used' : 'Add a credit card'}>
+            <BezelRing frac={cardUsed ?? 0} t={t} color={cardUsed !== null && cardUsed > 0.7 ? Corpus.warning : hp.icon} track={hp.fg + '17'} center={cardUsed !== null ? `${Math.round(cardUsed * 100)}%` : cards.length ? '—' : '+'} />
+            <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Card limit</Text>
+            <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{!cards.length ? 'add a card' : totals.cardDues > 0 ? `${formatINR(totals.cardDues)} due` : 'nothing owed'}</Text>
+          </Tap>
+          <Tap onPress={() => setUpdating(true)} style={styles.heroRingCol} accessibilityRole="button" accessibilityLabel={`${fresh} of ${list.length} balances updated this week. Update balances`}>
+            <BezelRing frac={list.length ? fresh / list.length : 0} t={t} color={hp.fg + 'A6'} track={hp.fg + '17'} center={`${fresh}/${list.length}`} />
+            <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Up to date</Text>
+            <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{stale.length ? 'tap to update' : 'this week'}</Text>
+          </Tap>
         </View>
       )}
       {candles.length >= 2 && !flat ? (
@@ -445,7 +471,6 @@ export default function AccountsScreen() {
         {loading ? skeleton : list.length === 0 ? empty : (
           <>
             {hero}
-            {tiles}
             {where}
             {nudge}
             {next30}
