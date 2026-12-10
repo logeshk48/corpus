@@ -1,5 +1,6 @@
 import { Button, Group, GroupRow, IconChip, Screen, Tap } from '@/components/ui';
-import Shine from '@/components/fx/Shine';
+import BezelRing from '@/components/charts/BezelRing';
+import Orbits from '@/components/fx/Orbits';
 import { askWeb } from '@/services/confirm';
 import { Chip, Corpus, PastelBright } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
@@ -142,6 +143,9 @@ export default function IousScreen() {
 
   const total = toGet + toPay;
   const net = toGet - toPay;
+  const hp = PastelBright.sky; // the headline's paper (the band is rose)
+  const openPeople = owesYou.length + youOwe.length;
+  const overdueCount = [...owesYou, ...youOwe].filter((p) => p.overdue).length;
 
   return (
     <>
@@ -160,27 +164,43 @@ export default function IousScreen() {
           </View>
         ) : (
           <>
+            {/* the headline in the Today design: sky paper, orbit lines, the net like a price tag,
+                three bezel rings (get back, owe, overdue) */}
             {(toGet > 0 || toPay > 0) && (
-              <View style={styles.summary} accessible accessibilityLabel={`You'll get back ${formatINR(toGet)}. You owe ${formatINR(toPay)}.`}>
-              <Shine />
-                <View>
-                  <Text style={styles.sideLabel}>All in</Text>
-                  {net === 0 ? (
-                    <Text style={styles.headBig}>All square</Text>
-                  ) : (
-                    <>
-                      <Text style={[styles.headBig, { color: net > 0 ? Corpus.income : Corpus.warning }]} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(Math.abs(getV - payV)))}</Text>
-                      <Text style={styles.soft}>{net > 0 ? 'coming back.' : 'to pay back.'}</Text>
-                    </>
-                  )}
+              <View style={[styles.summary, { backgroundColor: hp.bg }]} accessible accessibilityLabel={`You'll get back ${formatINR(toGet)}. You owe ${formatINR(toPay)}.`}>
+                <Orbits ink={hp.fg} body={hp.icon} turn={2.55} />
+                <View style={styles.heroHead}>
+                  <Text style={[styles.sideLabel, { color: hp.fg }]}>All in</Text>
+                  <View style={[styles.heroPill, { backgroundColor: overdueCount > 0 ? Corpus.danger : hp.fg }]}>
+                    <Ionicons name={overdueCount > 0 ? 'alert-circle' : 'people'} size={12} color={overdueCount > 0 ? Corpus.onGold : hp.bg} />
+                    <Text style={[styles.heroPillText, { color: overdueCount > 0 ? Corpus.onGold : hp.bg }]}>{overdueCount > 0 ? `${overdueCount} overdue` : `${openPeople} ${openPeople === 1 ? 'person' : 'people'}`}</Text>
+                  </View>
                 </View>
-                <View style={styles.split}>
-                  {toGet > 0 && <View style={[styles.splitSeg, { flex: (toGet / total) * t + 0.001, backgroundColor: Corpus.income }]} />}
-                  {toPay > 0 && <View style={[styles.splitSeg, { flex: (toPay / total) * t + 0.001, backgroundColor: Corpus.warning }]} />}
-                </View>
-                <View style={styles.sides}>
-                  <Text style={[styles.net, { flex: 1 }]}>You’ll get back <Text style={[styles.sideNum, { color: Corpus.income }]}>{formatINR(toGet)}</Text></Text>
-                  <Text style={[styles.net, { textAlign: 'right' }]}>You owe <Text style={[styles.sideNum, { color: Corpus.warning }]}>{formatINR(toPay)}</Text></Text>
+                {net === 0 ? (
+                  <Text style={[styles.headBig, { color: hp.fg }]}>All square</Text>
+                ) : (
+                  <View style={styles.heroFigure}>
+                    <Text style={[styles.heroRupee, { color: hp.fg }]}>₹</Text>
+                    <Text style={[styles.headBig, { color: hp.fg }]} numberOfLines={1}>{formatINR(Math.round(Math.abs(getV - payV))).replace('₹', '')}</Text>
+                    <Text style={[styles.soft, { color: hp.fg }]}>{net > 0 ? 'coming back' : 'to pay back'}</Text>
+                  </View>
+                )}
+                <View style={styles.heroRings}>
+                  <View style={styles.heroRingCol}>
+                    <BezelRing frac={total ? toGet / total : 0} t={t} color={hp.fg} track={hp.fg + '17'} center={`${total ? Math.round((toGet / total) * 100) : 0}%`} />
+                    <Text style={[styles.heroRingLabel, { color: hp.fg }]}>You'll get back</Text>
+                    <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{formatINR(toGet)}</Text>
+                  </View>
+                  <View style={styles.heroRingCol}>
+                    <BezelRing frac={total ? toPay / total : 0} t={t} color={toPay > 0 ? Corpus.warning : hp.icon} track={hp.fg + '17'} center={`${total ? Math.round((toPay / total) * 100) : 0}%`} />
+                    <Text style={[styles.heroRingLabel, { color: hp.fg }]}>You owe</Text>
+                    <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{formatINR(toPay)}</Text>
+                  </View>
+                  <View style={styles.heroRingCol}>
+                    <BezelRing frac={openPeople ? overdueCount / openPeople : 0} t={t} color={overdueCount > 0 ? Corpus.danger : hp.fg + 'A6'} track={hp.fg + '17'} center={`${overdueCount}/${openPeople}`} />
+                    <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Overdue</Text>
+                    <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{overdueCount ? 'past their date' : 'none late'}</Text>
+                  </View>
                 </View>
               </View>
             )}
