@@ -1,5 +1,6 @@
 import Bullet from '@/components/charts/Bullet';
-import Shine from '@/components/fx/Shine';
+import BezelRing from '@/components/charts/BezelRing';
+import Orbits from '@/components/fx/Orbits';
 import TrendLine from '@/components/charts/TrendLine';
 import Treemap from '@/components/charts/Treemap';
 import { Button, Field, Group, IconChip, Screen, Segmented, Tap } from '@/components/ui';
@@ -7,7 +8,7 @@ import { useEntrance } from '@/hooks/useEntrance';
 import { useTween } from '@/hooks/useTween';
 import { Ionicons } from '@expo/vector-icons';
 import { askWeb } from '@/services/confirm';
-import { Chip, Corpus } from '@/constants/theme';
+import { Chip, Corpus, PastelBright } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useAssets } from '@/hooks/useAssets';
@@ -206,6 +207,8 @@ export default function NetWorthScreen() {
   // How long it lasts: months of your usual spending covered
   const readyCash = items.filter((i) => i.side === 'asset' && i.liquid).reduce((a, i) => a + i.value, 0);
   const lasts = (amount: number) => (spend > 0 ? Math.max(0, amount) / spend : null);
+  const lastsM = lasts(readyCash);
+  const hp = PastelBright.lilac; // the headline's paper (the band is sky)
   const span = (m: number | null) => (m === null ? '–' : m >= 24 ? `${(m / 12).toFixed(1)} years` : m >= 1 ? `${m.toFixed(1)} months` : `${Math.round(m * 30)} days`);
   const cells = (m: number | null, color: string) => (
     <View style={styles.cells} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -230,33 +233,50 @@ export default function NetWorthScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.hero}>
-              <Shine />
+            {/* the headline in the Today design: lilac paper, orbit lines, the switch, the amount like a price tag,
+                a dark pill with the change, three bezel rings (debt, ready to use, how long it lasts), the trend */}
+            <View style={[styles.hero, { backgroundColor: hp.bg }]}>
+              <Orbits ink={hp.fg} body={hp.icon} turn={2.7} />
               {totals.hasHome || totals.liquid !== totals.total ? (
                 <Segmented options={VIEW_OPTIONS.filter((o) => o.value !== 'withoutHome' || totals.hasHome)} value={view} onChange={(k) => setView(k as ViewKey)} />
               ) : null}
-              <View style={{ gap: 2, marginTop: 6 }}>
-                <Text style={styles.heroLabel}>{v.label}</Text>
-                <Text style={[styles.heroValue, totals[view] < 0 && { color: Corpus.danger }]} numberOfLines={1} adjustsFontSizeToFit
-                  accessibilityLabel={`${v.label}: ${formatINR(totals[view])}`}>
-                  {formatINR(Math.round(totalV))}
-                </Text>
-                <Text style={styles.soft}>{view === 'total' ? 'yours, all in.' : view === 'liquid' ? 'ready to use.' : 'without the house.'}</Text>
-                {change !== null && prev ? (
-                  <View style={[styles.change, { backgroundColor: change === 0 ? Corpus.cardAlt : up ? Corpus.incomeTint : Corpus.dangerTint }]}>
-                    <Ionicons name={change === 0 ? 'remove' : up ? 'trending-up' : 'trending-down'} size={15} color={change === 0 ? Corpus.textMuted : up ? Corpus.income : Corpus.danger} />
-                    <Text style={[styles.changeText, { color: change === 0 ? Corpus.textMuted : up ? Corpus.income : Corpus.danger }]}>
-                      {change === 0 ? `Same as end of ${prev.label}` : `${up ? 'Up' : 'Down'} ${formatINR(Math.abs(change))} since end of ${prev.label}`}
-                    </Text>
+              <View style={styles.heroHead}>
+                <Text style={[styles.heroLabel, { color: hp.fg }]}>{v.label}</Text>
+                {change !== null && prev && (
+                  <View style={[styles.heroPill, { backgroundColor: change < 0 ? Corpus.danger : hp.fg }]}>
+                    <Ionicons name={change === 0 ? 'remove' : up ? 'trending-up' : 'trending-down'} size={12} color={change < 0 ? Corpus.onGold : hp.bg} />
+                    <Text style={[styles.heroPillText, { color: change < 0 ? Corpus.onGold : hp.bg }]} numberOfLines={1}>{change === 0 ? `Same as ${prev.label}` : `${up ? 'Up' : 'Down'} ${compactINR(Math.abs(change))} since ${prev.label}`}</Text>
                   </View>
-                ) : (
-                  <Text style={styles.heroSub}>{v.hint}</Text>
                 )}
+              </View>
+              <View style={styles.heroFigure} accessibilityLabel={`${v.label}: ${formatINR(totals[view])}`}>
+                <Text style={[styles.heroRupee, { color: hp.fg }]}>₹</Text>
+                <Text style={[styles.heroValue, { color: totals[view] < 0 ? Corpus.danger : hp.fg }]} numberOfLines={1}>{formatINR(Math.round(totalV)).replace('₹', '').replace('-', '−')}</Text>
+                <Text style={[styles.soft, { color: hp.fg }]}>{view === 'total' ? 'yours, all in' : view === 'liquid' ? 'ready to use' : 'without the house'}</Text>
+              </View>
+              {!(change !== null && prev) && <Text style={[styles.heroSub, { color: hp.fg }]}>{v.hint}</Text>}
+
+              <View style={styles.heroRings}>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={totals.assets > 0 ? Math.min(1, ratios.debtToAssets) : totals.liabilities > 0 ? 1 : 0} t={t} color={ratios.debtToAssets > 0.5 ? Corpus.danger : ratios.debtToAssets > 0.3 ? Corpus.warning : hp.fg} track={hp.fg + '17'} center={totals.assets > 0 ? `${Math.round(ratios.debtToAssets * 100)}%` : '—'} />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Debt</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{totals.liabilities > 0 ? `of what you own` : 'none'}</Text>
+                </View>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={totals.assets > 0 ? readyCash / totals.assets : 0} t={t} color={hp.icon} track={hp.fg + '17'} center={totals.assets > 0 ? `${Math.round((readyCash / totals.assets) * 100)}%` : '—'} />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Ready to use</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{compactINR(readyCash)}</Text>
+                </View>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={lastsM !== null ? Math.min(1, lastsM / 6) : 0} t={t} color={lastsM !== null && lastsM < 3 ? Corpus.warning : hp.fg + 'A6'} track={hp.fg + '17'} center={lastsM === null ? '—' : lastsM >= 1 ? lastsM.toFixed(1) : `${Math.round(lastsM * 30)}`} unit={lastsM === null ? undefined : lastsM >= 1 ? 'months' : 'days'} />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Lasts</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{lastsM === null ? 'needs spending' : '6 is safe'}</Text>
+                </View>
               </View>
 
               {bars.length >= 2 && (
                 <View style={styles.trend}>
-                  <TrendLine points={bars} color={totals[view] < 0 ? Corpus.danger : Corpus.income} appear={t} />
+                  <TrendLine points={bars} color={totals[view] < 0 ? Corpus.danger : hp.fg} appear={t} />
                 </View>
               )}
             </View>
