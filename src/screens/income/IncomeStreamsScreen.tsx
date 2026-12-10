@@ -1,9 +1,10 @@
-import Bullet from '@/components/charts/Bullet';
-import Shine from '@/components/fx/Shine';
+import BezelRing from '@/components/charts/BezelRing';
+import Orbits from '@/components/fx/Orbits';
 import Donut from '@/components/charts/Donut';
 import MonthBars, { lastMonths } from '@/components/charts/MonthBars';
 import { Button, Group, GroupRow, IconChip, Screen } from '@/components/ui';
-import { Chip, Corpus } from '@/constants/theme';
+import { Chip, Corpus, PastelBright } from '@/constants/theme';
+import { Ionicons } from '@expo/vector-icons';
 import { useToast } from '@/context/ToastContext';
 import { useEntrance } from '@/hooks/useEntrance';
 import { useIncomeStreams } from '@/hooks/useIncomeStreams';
@@ -58,6 +59,12 @@ export default function IncomeStreamsScreen() {
   const past = bars.slice(0, -1).filter((b) => b.value > 0);
   const avg = past.length ? Math.round(past.reduce((a, b) => a + b.value, 0) / past.length) : 0;
   const monthName = new Date().toLocaleDateString('en-IN', { month: 'long' });
+  const hp = PastelBright.butter; // the headline's paper (the band is mint)
+  const target = expected || avg;
+  const paidSources = streams.filter((st) => (received.get(st.id) ?? 0) > 0).length;
+  const today = new Date();
+  const daysIn = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const daysLeft = daysIn - today.getDate() + 1;
   const sorted = [...streams].sort((a, b) => (received.get(b.id) ?? 0) - (received.get(a.id) ?? 0) || (b.expectedMonthly ?? 0) - (a.expectedMonthly ?? 0));
 
   const colorOf = new Map(streams.map((s) => [s.id, sourceColor(streams, s.id)]));
@@ -88,23 +95,49 @@ export default function IncomeStreamsScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.hero}>
-              <Shine />
-              <Text style={styles.label}>{monthName}</Text>
-              <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{formatINR(Math.round(totalV))}</Text>
-              <Text style={styles.soft}>{total > 0 ? 'came in.' : 'nothing in yet.'}</Text>
+            {/* the headline in the Today design: butter paper, orbit lines, the month's income like a price tag,
+                three bezel rings (against usual, sources paid, month left), then the sources split and the months */}
+            <View style={[styles.hero, { backgroundColor: hp.bg }]}>
+              <Orbits ink={hp.fg} body={hp.icon} turn={2.35} />
+              <View style={styles.heroHead}>
+                <Text style={[styles.label, { color: hp.fg }]}>{monthName}</Text>
+                {target > 0 && (
+                  <View style={[styles.heroPill, { backgroundColor: hp.fg }]}>
+                    <Ionicons name={total >= target ? 'checkmark-circle' : 'time'} size={12} color={hp.bg} />
+                    <Text style={[styles.heroPillText, { color: hp.bg }]} numberOfLines={1}>{total >= target ? (expected ? 'All in' : 'Above usual') : `${formatINR(target - total)} to come`}</Text>
+                  </View>
+                )}
+              </View>
+              <View style={styles.heroFigure}>
+                <Text style={[styles.heroRupee, { color: hp.fg }]}>₹</Text>
+                <Text style={[styles.big, { color: hp.fg }]} numberOfLines={1}>{formatINR(Math.round(totalV)).replace('₹', '')}</Text>
+                <Text style={[styles.soft, { color: hp.fg }]}>{total > 0 ? 'came in' : 'nothing in yet'}</Text>
+              </View>
               {expected > 0 ? (
-                <View style={{ gap: 2 }} accessible accessibilityLabel={`${formatINR(total)} of ${formatINR(expected)} expected`}>
-                  <Bullet value={total} limit={expected} color={Corpus.income} height={10} appear={t} />
-                  <Text style={styles.sub}>
-                    {total >= expected ? `All ${formatINR(expected)} you expected has come in` : `${formatINR(expected - total)} of the ${formatINR(expected)} you expect is still to come`}
-                  </Text>
-                </View>
+                <Text style={[styles.sub, { color: hp.fg }]}>{total >= expected ? `All ${formatINR(expected)} you expected has come in` : `${formatINR(expected - total)} of the ${formatINR(expected)} you expect is still to come`}</Text>
               ) : avg > 0 ? (
-                <Text style={styles.sub}>
-                  {total === 0 ? `Nothing yet. A usual month brings about ${formatINR(avg)}` : total >= avg ? `${formatINR(total - avg)} more than your usual ${formatINR(avg)} a month` : `${formatINR(avg - total)} below your usual ${formatINR(avg)} so far`}
+                <Text style={[styles.sub, { color: hp.fg }]}>
+                  {total === 0 ? `A usual month brings about ${formatINR(avg)}` : total >= avg ? `${formatINR(total - avg)} more than your usual ${formatINR(avg)} a month` : `${formatINR(avg - total)} below your usual ${formatINR(avg)} so far`}
                 </Text>
               ) : null}
+
+              <View style={styles.heroRings}>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={target ? total / target : 0} t={t} color={hp.fg} track={hp.fg + '17'} center={target ? `${Math.round((total / target) * 100)}%` : '—'} />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>{expected ? 'Of expected' : 'Of usual'}</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{target ? formatINR(target) : 'needs a month'}</Text>
+                </View>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={streams.length ? paidSources / streams.length : 0} t={t} color={hp.icon} track={hp.fg + '17'} center={`${paidSources}/${streams.length}`} />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Sources</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]}>paid this month</Text>
+                </View>
+                <View style={styles.heroRingCol}>
+                  <BezelRing frac={daysLeft / daysIn} t={t} color={hp.fg + 'A6'} track={hp.fg + '17'} center={`${daysLeft}`} unit="days" />
+                  <Text style={[styles.heroRingLabel, { color: hp.fg }]}>Month left</Text>
+                  <Text style={[styles.heroRingSub, { color: hp.fg }]}>Day {today.getDate()} of {daysIn}</Text>
+                </View>
+              </View>
               {slices.length > 1 && (
                 <View style={styles.split}>
                   <Donut data={slices} size={112} thickness={14} track={Corpus.cardAlt}>
