@@ -1,4 +1,5 @@
 import PaperBand, { paper } from '@/components/fx/PaperBand';
+import ScreenGuide from '@/components/ScreenGuide';
 import Shine from '@/components/fx/Shine';
 import { TAB_BAR_SPACE } from '@/components/GlassTabBar';
 import { Button, IconChip, Tap } from '@/components/ui';
@@ -321,7 +322,8 @@ export default function InvestScreen() {
         )}
 
         {/* always a View here, so the sticky tabs below keep their index */}
-        <View>
+        <View style={{ gap: 12 }}>
+          <ScreenGuide id="invest" />
           {investments.length > 0 && !hide && invested > 0 && (
             <MonthSentence label="So far" bits={pfBits} onPill={(id) => {
               const r = rows.find((x) => x.h.id === id);

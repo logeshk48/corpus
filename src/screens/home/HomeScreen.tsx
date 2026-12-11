@@ -1,4 +1,5 @@
 import { Chip, Corpus } from '@/constants/theme';
+import ScreenGuide from '@/components/ScreenGuide';
 import { loggingStreak } from '@/utils/streak';
 import { Group, GroupRow, IconChip, Tap } from '@/components/ui';
 import { useSettings } from '@/hooks/useSettings';
@@ -598,6 +599,7 @@ export default function HomeScreen() {
             </Tap>
           </View>
         </View>
+        {!loading && <ScreenGuide id="today" />}
         {!loading && (
           <PulseStrip items={[
             { key: 'today', icon: 'today', color: PULSE_COLORS.today, label: 'Spent today', value: formatINR(spentTodayAll), sub: spentTodayAll ? `${todayCount} spend${todayCount === 1 ? '' : 's'}` : 'Nothing yet', onPress: () => router.push('/transactions' as Href) },

@@ -1,4 +1,5 @@
 import BezelRing from '@/components/charts/BezelRing';
+import ScreenGuide from '@/components/ScreenGuide';
 import Orbits from '@/components/fx/Orbits';
 import Donut from '@/components/charts/Donut';
 import MonthBars, { lastMonths } from '@/components/charts/MonthBars';
@@ -95,6 +96,7 @@ export default function IncomeStreamsScreen() {
           </View>
         ) : (
           <>
+            <ScreenGuide id="income" />
             {/* the headline in the Today design: butter paper, orbit lines, the month's income like a price tag,
                 three bezel rings (against usual, sources paid, month left), then the sources split and the months */}
             <View style={[styles.hero, { backgroundColor: hp.bg }]}>

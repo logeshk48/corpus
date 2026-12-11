@@ -1,4 +1,5 @@
 import BezelRing from '@/components/charts/BezelRing';
+import ScreenGuide from '@/components/ScreenGuide';
 import Orbits from '@/components/fx/Orbits';
 import { Button, Group, IconChip, Screen, Tap } from '@/components/ui';
 import { useIous } from '@/hooks/useIous';
@@ -278,6 +279,7 @@ export default function BillsScreen() {
           </View>
         ) : (
           <>
+            <ScreenGuide id="bills" />
             {/* the headline in the Today design: sky paper, orbit lines, the amount like a price tag,
                 three bezel rings (paid, month left, share of income), the month line, and the readings */}
             <View style={[styles.hero, { backgroundColor: hp.bg }]}>

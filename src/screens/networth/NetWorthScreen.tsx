@@ -1,4 +1,5 @@
 import Bullet from '@/components/charts/Bullet';
+import ScreenGuide from '@/components/ScreenGuide';
 import BezelRing from '@/components/charts/BezelRing';
 import Orbits from '@/components/fx/Orbits';
 import TrendLine from '@/components/charts/TrendLine';
@@ -233,6 +234,7 @@ export default function NetWorthScreen() {
           </View>
         ) : (
           <>
+            <ScreenGuide id="networth" />
             {/* the headline in the Today design: lilac paper, orbit lines, the switch, the amount like a price tag,
                 a dark pill with the change, three bezel rings (debt, ready to use, how long it lasts), the trend */}
             <View style={[styles.hero, { backgroundColor: hp.bg }]}>

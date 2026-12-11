@@ -1,4 +1,5 @@
 import CandleChart from '@/components/charts/CandleChart';
+import ScreenGuide from '@/components/ScreenGuide';
 import BezelRing from '@/components/charts/BezelRing';
 import Orbits from '@/components/fx/Orbits';
 import { askWeb } from '@/services/confirm';
@@ -470,6 +471,7 @@ export default function AccountsScreen() {
       >
         {loading ? skeleton : list.length === 0 ? empty : (
           <>
+            <ScreenGuide id="accounts" />
             {hero}
             {where}
             {nudge}

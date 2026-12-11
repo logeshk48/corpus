@@ -1,4 +1,5 @@
 import { Button, Group, GroupRow, IconChip, Screen, Tap } from '@/components/ui';
+import ScreenGuide from '@/components/ScreenGuide';
 import BezelRing from '@/components/charts/BezelRing';
 import Orbits from '@/components/fx/Orbits';
 import { askWeb } from '@/services/confirm';
@@ -164,6 +165,7 @@ export default function IousScreen() {
           </View>
         ) : (
           <>
+            <ScreenGuide id="people" />
             {/* the headline in the Today design: sky paper, orbit lines, the net like a price tag,
                 three bezel rings (get back, owe, overdue) */}
             {(toGet > 0 || toPay > 0) && (

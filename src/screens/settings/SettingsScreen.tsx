@@ -111,6 +111,8 @@ export default function SettingsScreen() {
 
       <Group title="Help us improve">
         <GroupRow icon="chatbubble-ellipses" color={Chip.pink} title="Send feedback" subtitle="Something broke, an idea, or what you like" onPress={() => setFeedback(true)} />
+        <GroupRow icon="compass" color={Chip.purple} title="Show screen guides again" subtitle="The short note at the top of each screen on what it is for"
+          onPress={() => saveSettings({ seenGuides: [] }).then(() => router.push('/' as Href)).catch(() => {})} />
       </Group>
 
       <Group title="Your data">

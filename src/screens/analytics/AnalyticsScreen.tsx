@@ -1,4 +1,5 @@
 import AreaTrend from '@/components/charts/AreaTrend';
+import ScreenGuide from '@/components/ScreenGuide';
 import BezelRing from '@/components/charts/BezelRing';
 import Orbits from '@/components/fx/Orbits';
 import { useEntrance } from '@/hooks/useEntrance';
@@ -279,6 +280,7 @@ export default function AnalyticsScreen() {
             </View>
           )}
 
+          <ScreenGuide id="insights" />
           {(empty ? Children.toArray(sections).filter(isValidElement).filter((el) => String(el.key).includes('trend')) : shown).map((el, i) => (
             <Animated.View key={`${month}-${tab}-${el.key}`} entering={FadeInDown.delay(60 + i * 60).duration(300)}>{el}</Animated.View>
           ))}

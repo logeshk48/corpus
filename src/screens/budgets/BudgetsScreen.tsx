@@ -1,4 +1,5 @@
 import { Group, Screen } from '@/components/ui';
+import ScreenGuide from '@/components/ScreenGuide';
 import { EXPENSE_CATEGORIES, type Category } from '@/constants/categories';
 import { useToast } from '@/context/ToastContext';
 import { useSettings } from '@/hooks/useSettings';
@@ -84,6 +85,7 @@ export default function BudgetsScreen() {
           </View>
         ) : (
           <>
+            <ScreenGuide id="budgets" />
             <BudgetSummary spent={summary.spent} limit={summary.limit} monthly={monthly} limitsOk={active.filter((b) => b.state === 'ok').length} limitsCount={active.length} onEditMonthly={() => setEditingId(MONTHLY)} />
 
             {active.length === 0 && (

@@ -20,6 +20,7 @@ export type Settings = {
   debtPlan?: DebtPlanSettings; // payoff plan choices + progress
   inbox?: Record<string, InboxMark>; // reminder id → done / snoozed
   dismissedInsights?: string[]; // smart-detection findings you said no to
+  seenGuides?: string[]; // screens whose "what this screen is for" guide you closed
   scoreLog?: Record<string, number>; // wealth score by month, YYYY-MM → 0–100
   // Insurance, as you told us (the app can't see policies). Feeds the "Covered if something goes wrong" part of the score
   protection?: { health?: boolean; healthCover?: number; dependents?: boolean; term?: boolean; termCover?: number; answeredAt?: string };

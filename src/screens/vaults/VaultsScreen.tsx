@@ -1,4 +1,5 @@
 import BezelRing from '@/components/charts/BezelRing';
+import ScreenGuide from '@/components/ScreenGuide';
 import Orbits from '@/components/fx/Orbits';
 import { askWeb } from '@/services/confirm';
 import { Button, IconChip, Screen } from '@/components/ui';
@@ -196,6 +197,7 @@ export default function VaultsScreen() {
           </>
         ) : (
           <>
+            <ScreenGuide id="jars" />
             {/* the headline in the Today design: mint paper with orbit lines, the total like a price tag,
                 three bezel rings (goals reached, this month's plan, month left) and what's next */}
             <View style={[styles.hero, { backgroundColor: hp.bg }]}>
