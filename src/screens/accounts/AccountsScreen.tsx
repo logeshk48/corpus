@@ -469,9 +469,9 @@ export default function AccountsScreen() {
         subtitle={list.length ? `${formatINR(totals.net)} after card dues` : undefined}
         right={<Button size="sm" icon="add" label="Add" onPress={() => setSheet({})} />}
       >
+        {!loading && <ScreenGuide id="accounts" done={list.length > 0} action={{ label: 'Add your first account', onPress: () => setSheet({}) }} />}
         {loading ? skeleton : list.length === 0 ? empty : (
           <>
-            <ScreenGuide id="accounts" />
             {hero}
             {where}
             {nudge}

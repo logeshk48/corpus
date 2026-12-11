@@ -258,6 +258,7 @@ export default function BillsScreen() {
   return (
     <>
       <Screen title="Bills" subtitle="Rent, EMIs and anything that repeats" right={bills.length > 0 ? <Button size="sm" icon="add" label="Add" onPress={() => setMode({ kind: 'new' })} /> : undefined}>
+        {!loading && <ScreenGuide id="bills" done={bills.length > 0} action={{ label: 'Add a bill or EMI', onPress: () => setMode({ kind: 'new' }) }} />}
         {loading ? (
           <View style={{ gap: 14 }} accessibilityLabel="Loading bills" accessibilityState={{ busy: true }}>
             <View style={[styles.skel, { height: 230 }]} />
@@ -279,7 +280,6 @@ export default function BillsScreen() {
           </View>
         ) : (
           <>
-            <ScreenGuide id="bills" />
             {/* the headline in the Today design: sky paper, orbit lines, the amount like a price tag,
                 three bezel rings (paid, month left, share of income), the month line, and the readings */}
             <View style={[styles.hero, { backgroundColor: hp.bg }]}>

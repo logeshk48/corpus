@@ -68,22 +68,37 @@ export const GUIDES: Record<string, { title: string; lines: Line[] }> = {
   ] },
 };
 
-export default function ScreenGuide({ id }: { id: keyof typeof GUIDES }) {
+const STEP_OF: Record<string, string> = { add: 'spend', accounts: 'account', income: 'income', bills: 'bill', budgets: 'budget', jars: 'jar', people: 'people', invest: 'invest' };
+
+// One guide per screen, part of the getting-started tour. Screens where you add something keep it
+// until the first entry exists (done), with a button that starts that entry. Screens you only look at
+// (Insights, Net worth) keep a Got it. People and Invest can be skipped. Nothing shows once the tour is closed.
+export default function ScreenGuide({ id, done, action, optional }: {
+  id: keyof typeof GUIDES; done?: boolean; action?: { label: string; onPress: () => void }; optional?: boolean;
+}) {
   const { settings, loading } = useSettings();
   const [closed, setClosed] = useState(false);
   const g = GUIDES[id];
-  if (loading || closed || !g || (settings.seenGuides ?? []).includes(id)) return null;
+  const j = settings.journey ?? {};
+  const step = STEP_OF[id];
+  const lookOnly = done === undefined;
+  if (loading || closed || !g || j.doneAt || done || (step && j.skipped?.includes(step))) return null;
+  if (lookOnly && (settings.seenGuides ?? []).includes(id)) return null;
   const p = PastelBright.lilac;
-  const close = () => {
+  const gotIt = () => {
     setClosed(true);
     saveSettings({ seenGuides: [...(settings.seenGuides ?? []), id] }).catch(() => {});
+  };
+  const skip = () => {
+    setClosed(true);
+    if (step) saveSettings({ journey: { ...j, skipped: [...(j.skipped ?? []), step] } }).catch(() => {});
   };
   return (
     <View style={[s.card, { backgroundColor: p.bg, borderColor: p.fg + '26' }]} accessibilityRole="summary">
       <View style={s.head}>
         <View style={[s.badge, { backgroundColor: p.fg }]}><Ionicons name="compass" size={15} color={p.bg} /></View>
         <View style={{ flex: 1 }}>
-          <Text style={[s.kicker, { color: p.fg }]}>New here?</Text>
+          <Text style={[s.kicker, { color: p.fg }]}>{lookOnly ? 'New here?' : 'Getting started'}</Text>
           <Text style={[s.title, { color: p.fg }]}>{g.title}</Text>
         </View>
       </View>
@@ -93,9 +108,23 @@ export default function ScreenGuide({ id }: { id: keyof typeof GUIDES }) {
           <Text style={[s.text, { color: p.fg }]}>{l.text}</Text>
         </View>
       ))}
-      <Tap onPress={close} scaleTo={0.96} style={[s.btn, { backgroundColor: p.fg }]} accessibilityRole="button" accessibilityLabel="Got it, hide this guide">
-        <Text style={[s.btnText, { color: p.bg }]}>Got it</Text>
-      </Tap>
+      <View style={s.actions}>
+        {action ? (
+          <Tap onPress={action.onPress} scaleTo={0.96} style={[s.btn, { backgroundColor: p.fg }]} accessibilityRole="button">
+            <Ionicons name="add" size={16} color={p.bg} />
+            <Text style={[s.btnText, { color: p.bg }]}>{action.label}</Text>
+          </Tap>
+        ) : lookOnly ? (
+          <Tap onPress={gotIt} scaleTo={0.96} style={[s.btn, { backgroundColor: p.fg }]} accessibilityRole="button" accessibilityLabel="Got it, hide this guide">
+            <Text style={[s.btnText, { color: p.bg }]}>Got it</Text>
+          </Tap>
+        ) : null}
+        {optional && (
+          <Tap onPress={skip} scaleTo={0.96} style={s.skipBtn} accessibilityRole="button" accessibilityLabel={`Not for me: ${g.title}`}>
+            <Text style={[s.skipText, { color: p.fg }]}>Not for me</Text>
+          </Tap>
+        )}
+      </View>
     </View>
   );
 }
@@ -108,6 +137,9 @@ const s = StyleSheet.create({
   title: { fontSize: Type.title, fontFamily: Font.displayBold },
   line: { flexDirection: 'row', gap: 10, paddingRight: 4 },
   text: { flex: 1, fontSize: Type.body, lineHeight: 19 },
-  btn: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, marginTop: 2 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
   btnText: { fontSize: Type.body, fontFamily: Font.displayBold },
+  skipBtn: { paddingVertical: 8 },
+  skipText: { fontSize: Type.body, fontFamily: Font.display, opacity: 0.8 },
 });

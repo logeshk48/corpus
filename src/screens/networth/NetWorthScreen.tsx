@@ -1,5 +1,6 @@
 import Bullet from '@/components/charts/Bullet';
 import ScreenGuide from '@/components/ScreenGuide';
+import { useJourneyVisit } from '@/hooks/useJourneyVisit';
 import BezelRing from '@/components/charts/BezelRing';
 import Orbits from '@/components/fx/Orbits';
 import TrendLine from '@/components/charts/TrendLine';
@@ -58,6 +59,7 @@ const SURE: Record<Confidence, string | null> = { verified: null, manual: 'Your 
 const VIEW_OPTIONS = [{ value: 'total', label: 'Everything' }, { value: 'withoutHome', label: 'Without home' }, { value: 'liquid', label: 'Ready cash' }] as const;
 
 export default function NetWorthScreen() {
+  useJourneyVisit('networth');
   const router = useRouter();
   const { showToast } = useToast();
   const { accounts, loading: aLoading } = useAccounts();

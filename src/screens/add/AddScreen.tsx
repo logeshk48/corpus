@@ -211,7 +211,7 @@ export default function AddScreen() {
         <View style={{ paddingHorizontal: 16 }}><TypeSwitch value={type} onChange={handleTypeChange} /></View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {!params.first && <ScreenGuide id="add" />}
+          {!params.first && <ScreenGuide id="add" done={history.some((x) => x.type === 'expense')} />}
           {params.first && (
             <View style={s.first}>
               <Text style={s.firstTitle}>Last step: log one thing you spent today</Text>

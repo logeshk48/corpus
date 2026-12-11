@@ -1,5 +1,4 @@
 import { Chip, Corpus } from '@/constants/theme';
-import ScreenGuide from '@/components/ScreenGuide';
 import { loggingStreak } from '@/utils/streak';
 import { Group, GroupRow, IconChip, Tap } from '@/components/ui';
 import { useSettings } from '@/hooks/useSettings';
@@ -57,6 +56,8 @@ import { addTransactionNow, deleteTransaction, restoreTransaction, updateTransac
 import Shortcuts, { AccountSplit, MiniBars, PaceBar, TwoSide, type Shortcut } from './components/Shortcuts';
 import { compactINR } from '@/utils/format';
 import CatchUpCard from './components/CatchUpCard';
+import JourneyPopup from './components/JourneyPopup';
+import { journeyState } from '@/utils/journey';
 import BillsCard, { type BillLine } from './components/BillsCard';
 import { dueThisMonth, isEmi, openDue, isFinished, isPaidThisMonth, isSkippedThisMonth, unpaidThisMonth } from '@/utils/bills';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -496,6 +497,14 @@ export default function HomeScreen() {
     },
   ];
 
+  // the step-by-step tour: each step is done when you actually do it
+  const journey = journeyState({
+    hasSpend: yearTx.some((x) => x.type === 'expense'), hasIncome: yearTx.some((x) => x.type === 'income'),
+    accounts: accounts.length, incomeStreams: incomeStreams.length, bills: bills.length,
+    budget: !!settings.monthlyBudget || Object.keys(settings.categoryBudgets ?? {}).length > 0,
+    jars: vaults.length, ious: ious.length, investments: investments.length,
+  }, settings);
+
   // "Your numbers": what people are most curious about, each with what changed
   const nowKey = ymKey(new Date());
   const prevKey = shiftMonth(nowKey, -1);
@@ -599,7 +608,6 @@ export default function HomeScreen() {
             </Tap>
           </View>
         </View>
-        {!loading && <ScreenGuide id="today" />}
         {!loading && (
           <PulseStrip items={[
             { key: 'today', icon: 'today', color: PULSE_COLORS.today, label: 'Spent today', value: formatINR(spentTodayAll), sub: spentTodayAll ? `${todayCount} spend${todayCount === 1 ? '' : 's'}` : 'Nothing yet', onPress: () => router.push('/transactions' as Href) },
@@ -705,6 +713,13 @@ export default function HomeScreen() {
         }}
       />
       <PayBillSheet bill={paying} onClose={() => setPaying(null)} onPay={payBill} onSkip={skipBill} />
+      {/* the getting-started tour pops up over Today until it's done */}
+      {!loading && !yearLoading && !(journey.finished && journey.hidden) && (
+        <JourneyPopup done={journey.done} index={journey.index} current={journey.current} finished={journey.finished}
+          onGo={(st) => router.push(st.route as Href)}
+          onSkip={(st) => saveSettings({ journey: { ...(settings.journey ?? {}), skipped: [...(settings.journey?.skipped ?? []), st.id] } }).catch(() => {})}
+          onClose={() => saveSettings({ journey: { ...(settings.journey ?? {}), doneAt: new Date().toISOString() } }).catch(() => {})} />
+      )}
     </SafeAreaView>
   );
 }

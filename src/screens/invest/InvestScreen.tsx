@@ -323,7 +323,7 @@ export default function InvestScreen() {
 
         {/* always a View here, so the sticky tabs below keep their index */}
         <View style={{ gap: 12 }}>
-          <ScreenGuide id="invest" />
+          <ScreenGuide id="invest" optional done={investments.length > 0} action={{ label: 'Search stocks and funds', onPress: () => setSearch('stock') }} />
           {investments.length > 0 && !hide && invested > 0 && (
             <MonthSentence label="So far" bits={pfBits} onPill={(id) => {
               const r = rows.find((x) => x.h.id === id);

@@ -185,6 +185,7 @@ export default function VaultsScreen() {
         subtitle="One goal each: cash and investments"
         right={vaults.length > 0 ? <Button size="sm" icon="add" label="New jar" onPress={() => setJarMode({ kind: 'new' })} /> : undefined}
       >
+        {!loading && <ScreenGuide id="jars" done={vaults.length > 0} action={{ label: 'Start a jar', onPress: () => setJarMode({ kind: 'new' }) }} />}
         {loading ? (
           <View style={{ gap: 14 }} accessibilityLabel="Loading jars" accessibilityState={{ busy: true }}>
             <View style={[styles.skel, { height: 150 }]} />
@@ -197,7 +198,6 @@ export default function VaultsScreen() {
           </>
         ) : (
           <>
-            <ScreenGuide id="jars" />
             {/* the headline in the Today design: mint paper with orbit lines, the total like a price tag,
                 three bezel rings (goals reached, this month's plan, month left) and what's next */}
             <View style={[styles.hero, { backgroundColor: hp.bg }]}>

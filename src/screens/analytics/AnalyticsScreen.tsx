@@ -1,5 +1,6 @@
 import AreaTrend from '@/components/charts/AreaTrend';
 import ScreenGuide from '@/components/ScreenGuide';
+import { useJourneyVisit } from '@/hooks/useJourneyVisit';
 import BezelRing from '@/components/charts/BezelRing';
 import Orbits from '@/components/fx/Orbits';
 import { useEntrance } from '@/hooks/useEntrance';
@@ -52,6 +53,7 @@ function Card({ title, meta, children }: { title: string; meta?: string; childre
 // Insights: your month as a short story. The headline and where it went first, then what stands out,
 // then the detail. Each card says its takeaway in words; the chart backs it up.
 export default function AnalyticsScreen() {
+  useJourneyVisit('insights');
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new RNAnimated.Value(0)).current;

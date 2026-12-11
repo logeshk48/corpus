@@ -151,6 +151,7 @@ export default function IousScreen() {
   return (
     <>
       <Screen title="People" subtitle="Money you lent and borrowed" right={<Button size="sm" icon="add" label="Add" onPress={() => setMode({ kind: 'new' })} />}>
+        {!loading && <ScreenGuide id="people" optional done={ious.length > 0} action={{ label: 'Add money lent or borrowed', onPress: () => setMode({ kind: 'new' }) }} />}
         {loading ? (
           <View style={{ gap: 14 }} accessibilityLabel="Loading" accessibilityState={{ busy: true }}>
             <View style={[styles.skel, { height: 150 }]} />
@@ -165,7 +166,6 @@ export default function IousScreen() {
           </View>
         ) : (
           <>
-            <ScreenGuide id="people" />
             {/* the headline in the Today design: sky paper, orbit lines, the net like a price tag,
                 three bezel rings (get back, owe, overdue) */}
             {(toGet > 0 || toPay > 0) && (

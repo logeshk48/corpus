@@ -96,7 +96,7 @@ export default function IncomeStreamsScreen() {
           </View>
         ) : (
           <>
-            <ScreenGuide id="income" />
+            <ScreenGuide id="income" done={streams.length > 0 || income.length > 0} action={{ label: 'Add an income source', onPress: () => setAdding(true) }} />
             {/* the headline in the Today design: butter paper, orbit lines, the month's income like a price tag,
                 three bezel rings (against usual, sources paid, month left), then the sources split and the months */}
             <View style={[styles.hero, { backgroundColor: hp.bg }]}>

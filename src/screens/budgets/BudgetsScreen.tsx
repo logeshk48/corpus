@@ -85,7 +85,7 @@ export default function BudgetsScreen() {
           </View>
         ) : (
           <>
-            <ScreenGuide id="budgets" />
+            <ScreenGuide id="budgets" done={!!monthly || active.length > 0} action={{ label: 'Set a monthly budget', onPress: () => setEditingId(MONTHLY) }} />
             <BudgetSummary spent={summary.spent} limit={summary.limit} monthly={monthly} limitsOk={active.filter((b) => b.state === 'ok').length} limitsCount={active.length} onEditMonthly={() => setEditingId(MONTHLY)} />
 
             {active.length === 0 && (
