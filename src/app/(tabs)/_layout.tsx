@@ -3,12 +3,14 @@ import ShareCatcher from '@/components/ShareCatcher';
 import { Tabs } from 'expo-router';
 import BillsAutoLogger from '@/components/BillsAutoLogger';
 import MoneyNotifier from '@/components/MoneyNotifier';
+import JourneyWatcher from '@/components/JourneyWatcher';
 
 export default function TabsLayout() {
   return (
     <>
       <BillsAutoLogger />
       <MoneyNotifier />
+      <JourneyWatcher />
       <ShareCatcher />
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <GlassTabBar {...props} />}>
         <Tabs.Screen name="index" options={{ title: 'Today' }} />

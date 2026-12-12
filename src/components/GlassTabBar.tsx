@@ -1,6 +1,7 @@
-import { Corpus, Type } from '@/constants/theme';
+import { Corpus, PastelBright, Type } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
+import { useJourneyNext } from '@/utils/journeyStore';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import { useEffect, useState } from 'react';
@@ -37,7 +38,11 @@ function TabIcon({ name, focused }: { name: keyof typeof Ionicons.glyphMap; focu
 
 export const TAB_BAR_SPACE = 96; // leave this much room at the bottom of tab screens
 
+// the getting-started tour's next screen, as the tab it lives behind (other screens open from Today)
+const TAB_OF = (route: string | null) => (route === '/add' ? 'add' : route === '/analytics' ? 'analytics' : route === '/invest' ? 'invest' : route ? 'index' : null);
+
 export default function GlassTabBar({ state, navigation }: BottomTabBarProps) {
+  const nextTab = TAB_OF(useJourneyNext());
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [solid, setSolid] = useState(false);
@@ -85,7 +90,10 @@ export default function GlassTabBar({ state, navigation }: BottomTabBarProps) {
               }}
               style={s.tab}
             >
-              <TabIcon name={focused ? t.on : t.icon} focused={focused} />
+              <View>
+                <TabIcon name={focused ? t.on : t.icon} focused={focused} />
+                {nextTab === r.name && !focused && <View style={s.nextDot} accessibilityLabel="Your next getting-started step is here" />}
+              </View>
               <Text style={[s.label, focused && s.labelOn]}>{t.label}</Text>
             </Tap>
           );
@@ -113,6 +121,7 @@ const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   bar: { ...glass, flex: 1, height: 62, borderRadius: 31, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
   tab: { flex: 1, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  nextDot: { position: 'absolute', top: -2, right: -6, width: 10, height: 10, borderRadius: 5, backgroundColor: PastelBright.lilac.icon, borderWidth: 2, borderColor: Corpus.card },
   pill: { position: 'absolute', left: 5, top: 5, height: 52, borderRadius: 26, backgroundColor: Corpus.goldTint },
   label: { fontSize: Type.small, fontWeight: '500', color: Corpus.text },
   labelOn: { fontWeight: '700', color: Corpus.gold },
