@@ -260,6 +260,11 @@ export default function NetWorthScreen() {
               </View>
               {!(change !== null && prev) && <Text style={[styles.heroSub, { color: hp.fg }]}>{v.hint}</Text>}
 
+              {/* rings only once you own or owe something; a new user gets one plain line instead */}
+              {totals.assets === 0 && totals.liabilities === 0 ? (
+                <Text style={[styles.heroSub, { color: hp.fg, marginTop: 4 }]}>Add your accounts, investments, gold or a house, and your loans, to see it add up.</Text>
+              ) : (
+                <>
               <View style={styles.heroRings}>
                 <View style={styles.heroRingCol}>
                   <BezelRing frac={totals.assets > 0 ? Math.min(1, ratios.debtToAssets) : totals.liabilities > 0 ? 1 : 0} t={t} color={ratios.debtToAssets > 0.5 ? Corpus.danger : ratios.debtToAssets > 0.3 ? Corpus.warning : hp.fg} track={hp.fg + '17'} center={totals.assets > 0 ? `${Math.round(ratios.debtToAssets * 100)}%` : '—'} />
@@ -277,7 +282,8 @@ export default function NetWorthScreen() {
                   <Text style={[styles.heroRingSub, { color: hp.fg }]} numberOfLines={1}>{lastsM === null ? 'needs spending' : '6 is safe'}</Text>
                 </View>
               </View>
-
+                </>
+              )}
               {bars.length >= 2 && (
                 <View style={styles.trend}>
                   <TrendLine points={bars} color={totals[view] < 0 ? Corpus.danger : hp.fg} appear={t} />

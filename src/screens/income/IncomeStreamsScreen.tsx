@@ -123,6 +123,11 @@ export default function IncomeStreamsScreen() {
                 </Text>
               ) : null}
 
+              {/* rings only once there's something to measure; a new user gets one plain line instead */}
+              {streams.length === 0 && income.length === 0 ? (
+                <Text style={[styles.sub, { color: hp.fg, marginTop: 4 }]}>Add where your money comes from, like your salary, and tap Got paid when it arrives.</Text>
+              ) : (
+                <>
               <View style={styles.heroRings}>
                 <View style={styles.heroRingCol}>
                   <BezelRing frac={target ? total / target : 0} t={t} color={hp.fg} track={hp.fg + '17'} center={target ? `${Math.round((total / target) * 100)}%` : '—'} />
@@ -140,6 +145,8 @@ export default function IncomeStreamsScreen() {
                   <Text style={[styles.heroRingSub, { color: hp.fg }]}>Day {today.getDate()} of {daysIn}</Text>
                 </View>
               </View>
+                </>
+              )}
               {slices.length > 1 && (
                 <View style={styles.split}>
                   <Donut data={slices} size={112} thickness={14} track={Corpus.cardAlt}>
