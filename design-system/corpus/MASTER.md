@@ -643,3 +643,9 @@ From friends testing the APK:
 - Motion only answers a change: the level slides over 600 ms with a slosh that settles, eyes go wide while it moves, the colour fades over 400 ms. Tap the jar for one blink. Reduce Motion jumps to the end.
 - Colours: `JarTone` (light and dark sets, liquid, foam, chip, chipBg) and `JarGlass` in theme.ts.
 - One number, not a range: the range moved to the footer ("₹440 to ₹550 is fine").
+
+## Today, version 5 order (rest of the board)
+- Order under the jar: Today so far, Add spend + Scan a receipt + Can I afford it?, This week, the month sentence, Your numbers, then the rest. Up next stays the ticket-stub list it already was.
+- Today so far (TodaySoFar.tsx): a line from 6 am to midnight, one dot per spend at its time, size by amount (square root, 10 to 24 px), colour by category chip, a "now" mark that moves each minute, "₹X of ₹Y" against today's amount (red when past it). Labels only where there's room (44 px apart).
+- This week (WeekCard.tsx, rewritten): seven columns Monday first, short amount on top, a 40 px bar scaled to the week's biggest day, today outlined in amber, days to come faint. Header line compares with last week by the same day (green less, amber more). Tap a day to read it below.
+- PulseStrip (Spent today, This week, Next bill tiles) is off Today: the three things now have their own rows. File kept, unused.

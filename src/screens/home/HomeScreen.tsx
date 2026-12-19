@@ -26,7 +26,6 @@ import { chainNudges } from '@/utils/debts';
 import { actionable, moneyReminders } from '@/utils/debtReminders';
 import MoneyReminders from './components/MoneyReminders';
 import UpcomingBills from './components/UpcomingBills';
-import PulseStrip, { PULSE_COLORS } from './components/PulseStrip';
 import YourNumbers, { fmtDelta, JarVisual, Meter, NetWorthLine, ScoreRing, Versus, type NumberCard } from './components/YourNumbers';
 import { byCategory, monthLabel, monthTotals, shiftMonth, ym as ymKey } from '@/utils/analytics';
 import { MonthSentence, monthBits } from './components/MonthSentence';
@@ -61,7 +60,8 @@ import { journeyState } from '@/utils/journey';
 import BillsCard, { type BillLine } from './components/BillsCard';
 import { dueThisMonth, isEmi, openDue, isFinished, isPaidThisMonth, isSkippedThisMonth, unpaidThisMonth } from '@/utils/bills';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import WeekCard, { weekSpend } from './components/WeekCard';
+import WeekCard from './components/WeekCard';
+import TodaySoFar from './components/TodaySoFar';
 import { upcomingBills as billsAhead } from '@/utils/bills';
 import { billsNeedingAttention } from '@/utils/bills';
 import SafeToSpendSheet from './components/SafeToSpendSheet';
@@ -574,13 +574,9 @@ export default function HomeScreen() {
     onPress: () => router.push('/debts' as Href),
   });
 
-  // at-a-glance numbers for the strip under the ring
+  // today's spends for the Today so far line
   const todayKey = new Date().toDateString();
   const todayTx = yearTx.filter((x) => x.type === 'expense' && new Date(x.date).toDateString() === todayKey);
-  const spentTodayAll = todayTx.reduce((a, x) => a + x.amount, 0);
-  const todayCount = todayTx.length;
-  const wk = weekSpend(yearTx);
-  const nextBill = billsAhead(bills, 30)[0];
   // the paper behind the header follows your money: mint on track, butter when careful, rose when over
   const moodColor = loading || safe.status === 'noData' ? Chip.indigo : safe.status === 'ok' ? Chip.green : safe.status === 'tight' ? Chip.yellow : Chip.red;
 
@@ -596,6 +592,7 @@ export default function HomeScreen() {
       >
         <HomeHeader streak={streak.days} loggedToday={streak.loggedToday} ink={paper(moodColor).fg} />
         <HeroCard result={safe} days={spentByDay} paidIn={paidIn} loading={loading || jarsLoading} onPress={() => setShowSafe(true)} />
+        {!loading && safe.status !== 'noData' && <TodaySoFar tx={todayTx} allowance={safe.dailyAllowance} onPress={() => router.push('/transactions' as Href)} />}
         <View style={styles.actions}>
           <Tap style={styles.primary} onPress={() => router.push('/add' as Href)} accessibilityRole="button">
             <Ionicons name="add" size={22} color={Corpus.onGold} />
@@ -612,15 +609,7 @@ export default function HomeScreen() {
             </Tap>
           </View>
         </View>
-        {!loading && (
-          <PulseStrip items={[
-            { key: 'today', icon: 'today', color: PULSE_COLORS.today, label: 'Spent today', value: formatINR(spentTodayAll), sub: spentTodayAll ? `${todayCount} spend${todayCount === 1 ? '' : 's'}` : 'Nothing yet', onPress: () => router.push('/transactions' as Href) },
-            { key: 'week', icon: 'calendar', color: PULSE_COLORS.week, label: 'This week', value: formatINR(Math.round(wk.total)), sub: wk.total ? `${formatINR(Math.round(wk.avg))} a day` : 'Nothing yet', onPress: () => router.push('/analytics' as Href) },
-            nextBill
-              ? { key: 'bill', icon: 'receipt', color: PULSE_COLORS.bill, label: nextBill.daysAway <= 0 ? 'Due today' : nextBill.daysAway === 1 ? 'Due tomorrow' : `In ${nextBill.daysAway} days`, value: formatINR(nextBill.bill.amount), sub: nextBill.bill.name, tone: nextBill.daysAway <= 1 ? Corpus.warning : undefined, onPress: () => router.push('/bills' as Href) }
-              : { key: 'bill', icon: 'receipt', color: PULSE_COLORS.bill, label: 'Next bill', value: 'None', sub: 'in the next 30 days', onPress: () => router.push('/bills' as Href) },
-          ]} />
-        )}
+        {!loading && !yearLoading && yearTx.length > 0 && <WeekCard tx={yearTx} onPress={() => router.push('/analytics' as Href)} />}
         {!loading && !yearLoading && mNow.spent > 0 && (
           <MonthSentence
             label={`${monthLabel(nowKey, 'long').split(' ')[0]} so far`}
@@ -677,7 +666,6 @@ export default function HomeScreen() {
         )}
         <MoneyReminders items={reminders} onPress={(r) => router.push((r?.href ?? (reminders.every((x) => x.href) ? reminders[0].href : '/ious')) as Href)} />
         <UpcomingBills bills={bills} sips={upcomingSips} subs={{ monthly: subs.monthly, count: subs.active.length }} onPress={() => router.push('/bills' as Href)} onSip={() => router.push('/invest' as Href)} onSubs={() => router.push('/subscriptions' as Href)} />
-        {yearTx.length > 0 && <WeekCard tx={yearTx} onPress={() => router.push('/analytics' as Href)} />}
         <InsightsCard items={insights} />
         {loading ? (
           <ActivityIndicator color={Corpus.gold} style={styles.loader} />

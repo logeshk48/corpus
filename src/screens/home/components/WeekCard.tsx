@@ -1,9 +1,7 @@
 import { Tap } from '@/components/ui';
-import { Chip, Corpus, Font, PastelBright, tabular, Type } from '@/constants/theme';
-import MoneyArt from './MoneyArt';
+import { Chip, Corpus, Font, tabular, Type } from '@/constants/theme';
 import type { Transaction } from '@/types/transaction';
-import { formatINR } from '@/utils/format';
-import { Ionicons } from '@expo/vector-icons';
+import { compactINR, formatINR } from '@/utils/format';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -30,71 +28,67 @@ export function weekSpend(tx: Transaction[], now = new Date()) {
 
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-// This week as a strip of seven day capsules (Monday first): today filled, a dot on each day you spent,
-// days still to come faint. Tap a day to read its total under the strip. The header opens Insights.
+// "This week" from the version 5 board: seven small columns, Monday first, each with what you spent on top
+// and a bar scaled to the week's biggest day. Today is outlined in amber, days to come are faint.
+// The line on the right compares with last week up to the same day. Tap a day to read it below.
 export default function WeekCard({ tx, onPress }: { tx: Transaction[]; onPress: () => void }) {
   const w = weekSpend(tx);
-  const p = PastelBright.lilac;
   const [pick, setPick] = useState(w.todayIdx);
   const diff = w.total - w.last;
-  const vs = w.last === 0 && w.total === 0 ? 'Nothing spent yet this week'
-    : w.last === 0 ? 'Nothing by this day last week'
-    : diff === 0 ? 'Same as last week by this day'
-    : `${formatINR(Math.round(Math.abs(diff)))} ${diff > 0 ? 'more' : 'less'} than last week by this day`;
+  const vs = w.last === 0 && w.total === 0 ? 'Nothing spent yet'
+    : w.last === 0 ? 'Nothing by now last week'
+    : Math.abs(diff) < 1 ? 'Same as last week'
+    : `${formatINR(Math.round(Math.abs(diff)))} ${diff > 0 ? 'more' : 'less'} than last week`;
+  const vsColor = w.last > 0 && diff < 0 ? Corpus.income : w.last > 0 && diff > 0 ? Corpus.warning : Corpus.textMuted;
+  const top = Math.max(1, ...w.sums);
   const day = w.dates[pick];
   const label = pick === w.todayIdx ? 'Today' : `${NAMES[pick]} ${day.getDate()}`;
   const read = pick > w.todayIdx ? `${label} is still to come.`
-    : w.sums[pick] > 0 ? `${label}: ${formatINR(Math.round(w.sums[pick]))} on ${w.counts[pick]} ${w.counts[pick] === 1 ? 'entry' : 'entries'}.`
-    : `${label}: nothing spent.`;
+    : w.sums[pick] > 0 ? `${label}: ${formatINR(Math.round(w.sums[pick]))} on ${w.counts[pick]} ${w.counts[pick] === 1 ? 'entry' : 'entries'}. ${formatINR(Math.round(w.total))} this week so far.`
+    : `${label}: nothing spent. ${formatINR(Math.round(w.total))} this week so far.`;
   return (
-    <View style={[st.card, { backgroundColor: p.bg }]}>
-      <View style={st.art} pointerEvents="none"><MoneyArt kind="calendar" t={p} size={92} /></View>
-      <Tap onPress={onPress} scaleTo={0.99} style={st.head} accessibilityRole="button" accessibilityLabel={`This week ${formatINR(Math.round(w.total))} spent. ${vs}. Open Insights`}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text style={[st.title, { color: p.fg }]}>This week</Text>
-            <Ionicons name="chevron-forward" size={14} color={p.fg} />
-          </View>
-          <Text style={[st.big, { color: p.fg }]}>{formatINR(Math.round(w.total))}</Text>
-          <Text style={[st.sub, { color: p.fg }]}>{vs}</Text>
-        </View>
+    <View style={st.wrap}>
+      <Tap onPress={onPress} scaleTo={0.99} style={st.head} accessibilityRole="button" accessibilityLabel={`This week, ${formatINR(Math.round(w.total))} spent. ${vs} by this day. Opens Insights`}>
+        <Text style={st.title} accessibilityRole="header">This week</Text>
+        <Text style={[st.vs, { color: vsColor }]} numberOfLines={1}>{vs}</Text>
       </Tap>
-      <View style={st.strip} accessibilityRole="tablist">
+      <View style={st.grid} accessibilityRole="tablist">
         {w.sums.map((v, i) => {
           const today = i === w.todayIdx;
           const future = i > w.todayIdx;
           const on = i === pick;
+          const h = v > 0 ? Math.max(4, Math.round((v / top) * 40)) : 0;
           return (
             <Tap key={i} onPress={() => setPick(i)} scaleTo={0.94}
-              style={[st.cap, { borderColor: p.fg + '33' }, today && { backgroundColor: p.fg, borderColor: p.fg }, on && !today && { borderColor: p.fg }, future && { opacity: 0.45 }]}
+              style={[st.col, today && st.colToday, on && !today && st.colOn]}
               accessibilityRole="tab" accessibilityState={{ selected: on }}
               accessibilityLabel={`${NAMES[i]} ${w.dates[i].getDate()}${future ? ', still to come' : v > 0 ? `, ${formatINR(Math.round(v))}` : ', nothing spent'}`}>
-              <View style={[st.dot, { backgroundColor: v > 0 ? (today ? Chip.orange : p.icon) : 'transparent' }]} />
-              <Text style={[st.capDay, { color: today ? p.bg : p.fg }]}>{NAMES[i]}</Text>
-              <Text style={[st.capNum, { color: today ? p.bg : p.fg }]}>{w.dates[i].getDate()}</Text>
+              <Text style={st.amt} numberOfLines={1}>{v > 0 ? compactINR(Math.round(v)) : ''}</Text>
+              <View style={st.barTrack}>
+                <View style={[st.bar, { height: h, backgroundColor: today ? Chip.orange : Chip.indigo }]} />
+              </View>
+              <Text style={[st.day, today && { color: Corpus.warning }, future && { color: Corpus.textFaint }]}>{NAMES[i][0]}</Text>
             </Tap>
           );
         })}
       </View>
-      <Text style={[st.read, { color: p.fg }]} accessibilityLiveRegion="polite">{read}</Text>
+      <Text style={st.read} accessibilityLiveRegion="polite">{read}</Text>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  card: { borderRadius: 24, padding: 16, gap: 14, overflow: 'hidden' },
-  art: { position: 'absolute', top: -10, right: -14, transform: [{ rotate: '8deg' }] },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  title: { fontSize: Type.body, fontFamily: Font.display, color: Corpus.textMuted },
-  big: { fontSize: Type.h1, fontFamily: Font.displayBold, color: Corpus.text, letterSpacing: -0.6, ...tabular },
-  sub: { fontSize: Type.small, color: Corpus.textMuted, opacity: 0.8, paddingRight: 70, ...tabular },
-  strip: { flexDirection: 'row', gap: 6 },
-  cap: { flex: 1, alignItems: 'center', gap: 3, paddingTop: 8, paddingBottom: 10, borderRadius: 999, borderWidth: 1, borderColor: Corpus.border },
-  capOn: { borderColor: Corpus.text },
-  capToday: { backgroundColor: Corpus.text, borderColor: Corpus.text },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  capDay: { fontSize: Type.small, color: Corpus.textMuted },
-  capNum: { fontSize: Type.label, fontFamily: Font.displayBold, color: Corpus.text, ...tabular },
-  capInk: { color: Corpus.bg },
-  read: { fontSize: Type.body, color: Corpus.textMuted, opacity: 0.85, ...tabular },
+  wrap: { gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 },
+  title: { fontSize: Type.h3, fontFamily: Font.displayBold, color: Corpus.text },
+  vs: { flexShrink: 1, fontSize: Type.body, fontFamily: Font.display, ...tabular },
+  grid: { flexDirection: 'row', gap: 6 },
+  col: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 10, paddingBottom: 8, borderRadius: 16, backgroundColor: Corpus.card, borderWidth: 1, borderColor: Corpus.border },
+  colToday: { backgroundColor: Corpus.warningTint, borderColor: Corpus.warning },
+  colOn: { borderColor: Corpus.text },
+  amt: { height: 13, fontSize: Type.micro, fontFamily: Font.displayBold, color: Corpus.textMuted, ...tabular },
+  barTrack: { width: 8, height: 40, borderRadius: 4, backgroundColor: Corpus.cardAlt, justifyContent: 'flex-end', overflow: 'hidden' },
+  bar: { width: 8, borderRadius: 4 },
+  day: { fontSize: Type.small, fontFamily: Font.displayBold, color: Corpus.textMuted },
+  read: { fontSize: Type.body, color: Corpus.textMuted, paddingHorizontal: 4, ...tabular },
 });
