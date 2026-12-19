@@ -146,6 +146,23 @@ export const BillsInk = isDark ? BILLS_DARK : BILLS_LIGHT;
 const NOTE_LIGHT = { bg: '#FFE27A', ink: '#1A1400', sub: '#3D3300', label: '#6B5200', tape: 'rgba(255,255,255,0.55)' };
 const NOTE_DARK: typeof NOTE_LIGHT = { bg: '#2E2608', ink: '#FFE9A3', sub: '#E6D38F', label: '#F5C842', tape: 'rgba(255,226,122,0.14)' };
 export const Note = isDark ? NOTE_DARK : NOTE_LIGHT;
+// The Today jar: liquid colour by mood (liquid + a lighter foam line), and the glass it sits in
+type JarTone = { liquid: string; foam: string; chip: string; chipBg: string };
+const JAR_LIGHT: Record<'ok' | 'tight' | 'over' | 'pay', JarTone> = {
+  ok: { liquid: '#34C77B', foam: '#8FE8B8', chip: '#0F7A45', chipBg: '#E0F2E7' },
+  tight: { liquid: '#FFA81F', foam: '#FFD27A', chip: '#8A4A00', chipBg: '#FFF1DC' },
+  over: { liquid: '#FF5A4E', foam: '#FF9C94', chip: '#B3261E', chipBg: '#FCE8E6' },
+  pay: { liquid: '#3DB8F5', foam: '#9FE0FF', chip: '#0B5F8A', chipBg: '#E1F3FC' },
+};
+const JAR_DARK: typeof JAR_LIGHT = {
+  ok: { liquid: '#4CD98B', foam: '#8FF0BC', chip: '#30D158', chipBg: 'rgba(48,209,88,0.14)' },
+  tight: { liquid: '#FF9F0A', foam: '#FFCB6B', chip: '#FF9F0A', chipBg: 'rgba(255,159,10,0.14)' },
+  over: { liquid: '#FF453A', foam: '#FF8F87', chip: '#FF6961', chipBg: 'rgba(255,69,58,0.14)' },
+  pay: { liquid: '#64D2FF', foam: '#B5ECFF', chip: '#64D2FF', chipBg: 'rgba(100,210,255,0.14)' },
+};
+export const JarTone = isDark ? JAR_DARK : JAR_LIGHT;
+export type JarMood = keyof typeof JAR_LIGHT;
+export const JarGlass = isDark ? { glass: '#ECEAF3', lid: '#A897FF', edge: '#ECEAF3', line: '#F5F5F7' } : { glass: '#F1EFF7', lid: '#A897FF', edge: '#DCD8E8', line: '#111111' };
 // Marker-pen highlight behind one number in a sentence: a fact, good news, or worth a look
 export const Marker = { fact: 'rgba(168,151,255,0.38)', good: 'rgba(48,209,88,0.32)', look: 'rgba(255,159,10,0.34)' };
 

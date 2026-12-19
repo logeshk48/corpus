@@ -345,6 +345,10 @@ export default function HomeScreen() {
     if (i >= 0) dayTotals[i] = (dayTotals[i] ?? 0) + t.amount;
   }
   const spentByDay = Array.from({ length: dayTotals.length }, (_, i) => dayTotals[i] ?? 0);
+  // Money that came in today or yesterday: the jar fills back up and looks happy for a day
+  const paidIn = transactions
+    .filter((t) => t.type === 'income' && Date.now() - new Date(t.date).getTime() < 2 * 86_400_000)
+    .reduce((sum, t) => sum + t.amount, 0);
 
   // Real budgets: overall month + the 3 categories closest to their limit
   const overall = overallBudget(transactions, settings.monthlyBudget);
@@ -591,7 +595,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <HomeHeader streak={streak.days} loggedToday={streak.loggedToday} ink={paper(moodColor).fg} />
-        <HeroCard result={safe} days={spentByDay} loading={loading || jarsLoading} onPress={() => setShowSafe(true)} />
+        <HeroCard result={safe} days={spentByDay} paidIn={paidIn} loading={loading || jarsLoading} onPress={() => setShowSafe(true)} />
         <View style={styles.actions}>
           <Tap style={styles.primary} onPress={() => router.push('/add' as Href)} accessibilityRole="button">
             <Ionicons name="add" size={22} color={Corpus.onGold} />

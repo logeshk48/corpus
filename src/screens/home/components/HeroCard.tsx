@@ -1,130 +1,113 @@
 import { Tap } from '@/components/ui';
-import { Corpus, PastelBright } from '@/constants/theme';
-import { useEntrance } from '@/hooks/useEntrance';
+import JarMeter, { type JarEyes } from '@/components/fx/JarMeter';
+import { JarTone, type JarMood } from '@/constants/theme';
 import { useTween } from '@/hooks/useTween';
 import { formatINR } from '@/utils/format';
 import type { SafeToSpendResult } from '@/utils/safeToSpend';
-import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
-import BezelRing from '@/components/charts/BezelRing';
-import Orbits from '@/components/fx/Orbits';
 import { styles } from './HeroCard.styles';
 
-// Today's hero, built from the reference cards: pastel paper, the amount set like a price tag,
-// three separate rings with a watch-bezel finish, faint orbit lines in the corner,
-// a dark status pill, and capsule pips for the last days. Precise, flat, no glow.
-
-type Status = 'ok' | 'tight' | 'over';
-const PAPER: Record<Status, keyof typeof PastelBright> = { ok: 'peach', tight: 'butter', over: 'rose' };
-// One short line in Corpus's voice
-function voice(status: Status, ahead: number, streak: number, tomorrow: number) {
-  if (status === 'over') return `Tomorrow resets to ${formatINR(tomorrow)} a day.`;
-  if (status === 'tight') return 'Most of today is spent. Go easy.';
-  if (streak >= 3) return `${streak} days in a row under your limit.`;
-  if (ahead >= 50) return `${formatINR(ahead)} ahead of an even month.`;
-  return 'Spend like this and the month works out.';
-}
+// Today's hero, version 5 from the style board: the month's money is a jar you can read at a glance.
+// The liquid is what's left, the dashed tick is where an even month would be. Four moods:
+// on track (green), careful (amber), over (red, a sweat drop), money just came in (blue, happy eyes).
+// After a few days with nothing logged the jar dozes off. Never a guilt message, just a sleepy jar.
 
 type HeroCardProps = {
   result: SafeToSpendResult;
-  days?: number[];          // what you spent each earlier day of this money month (bills left out)
+  days?: number[];   // what you spent each earlier day of this money month (bills left out)
+  paidIn?: number;   // money that came in today or yesterday
   loading?: boolean;
   onPress: () => void;
 };
 
-export default function HeroCard({ result, days = [], loading, onPress }: HeroCardProps) {
-  const t = useEntrance(1000, loading ? 0 : 1);
-  // Counts up on arrival, then rolls from old to new whenever it changes (e.g. right after you log a spend)
-  const safeV = useTween(loading || result.status === 'noData' ? 0 : result.safeToday);
+const round10 = (n: number) => Math.round(n / 10) * 10;
+
+export default function HeroCard({ result, days = [], paidIn = 0, loading, onPress }: HeroCardProps) {
+  const safeV = useTween(loading || result.status === 'noData' ? 0 : Math.max(0, result.safeToday));
 
   if (loading || result.status === 'noData') {
-    const p = PastelBright.peach;
     return (
-      <Tap onPress={onPress} disabled={loading} scaleTo={0.985} accessibilityRole="button" style={[styles.card, { backgroundColor: p.bg }]}>
-        <Text style={[styles.kicker, { color: p.fg }]}>Today you can spend</Text>
-        {loading ? <View style={[styles.skeleton, { backgroundColor: p.fg + '1A' }]} /> : <Text style={[styles.amount, { color: p.fg, opacity: 0.5 }]}>₹ —</Text>}
-        {!loading && <Text style={[styles.voice, { color: p.fg }]}>Add this month's income, or set a monthly budget in Settings, and Corpus works out what you can spend each day.</Text>}
+      <Tap onPress={onPress} disabled={loading} scaleTo={0.985} accessibilityRole="button" style={styles.card}>
+        <View style={styles.top}>
+          <JarMeter level={0.04} target={0.5} mood="ok" eyes="sleepy" width={104} />
+          <View style={styles.side}>
+            <Text style={styles.kicker}>You can spend</Text>
+            {loading ? <View style={styles.skeleton} /> : <Text style={[styles.big, { opacity: 0.4 }]}>₹ —</Text>}
+          </View>
+        </View>
+        {!loading && <Text style={styles.line}>The jar fills with this month's money. Add your income, or set a monthly budget in Settings, and it works out what you can spend each day.</Text>}
       </Tap>
     );
   }
 
-  const status = result.status as Status;
-  const p = PastelBright[PAPER[status]];
-  const over = result.safeToday < 0;
-  // A single precise figure reads as a spending target, so show a comfortable range
-  const low = Math.max(0, Math.floor((safeV * 0.9) / 10) * 10);
-  const high = Math.ceil((safeV * 1.1) / 10) * 10;
-  const asRange = !over && result.safeToday >= 50;
-  const amount = asRange ? `${formatINR(low)}–${formatINR(high).replace('₹', '')}` : formatINR(Math.round(Math.abs(safeV)));
-
   const total = Math.max(1, result.available + result.spent);
-  const moneyLeft = Math.min(1, Math.max(0, result.available / total));
-  const monthLeft = result.daysLeft / Math.max(1, result.cycleDays);
-  const ahead = Math.round(result.available - (total * result.daysLeft) / Math.max(1, result.cycleDays));
+  const left = Math.max(0, result.available);
+  const level = left / total;
+  const target = result.daysLeft / Math.max(1, result.cycleDays);
+  const ahead = Math.round(left - total * target);
   const day = result.cycleDays - result.daysLeft + 1;
 
-  // days under the daily amount (bills don't count, they're planned)
-  const past = Array.from({ length: Math.max(0, day - 1) }, (_, i) => (days[i] ?? 0) <= result.dailyAllowance);
-  let streak = 0;
-  for (let i = past.length - 1; i >= 0 && past[i]; i--) streak++;
-  const line = voice(status, ahead, streak, result.tomorrowAllowance);
-  // seven pips: the last few days, today, then days ahead
-  const shown = past.slice(-6);
-  const pips = [...shown.map((w) => (w ? 'win' : 'over')), 'today', ...Array(Math.max(0, 6 - shown.length)).fill('ahead')] as ('win' | 'over' | 'today' | 'ahead')[];
-  const pill = status === 'ok' ? (ahead >= 50 ? `${formatINR(ahead)} ahead` : 'On track') : status === 'tight' ? 'Go easy' : 'Over today';
+  // days in a row with nothing logged, today included
+  let quiet = 0;
+  if (result.spentToday === 0) {
+    quiet = 1;
+    for (let i = Math.min(days.length, day - 1) - 1; i >= 0 && !(days[i] > 0); i--) quiet++;
+  }
+  if (day < 3) quiet = 0;
 
-  const todayFrac = result.dailyAllowance > 0 ? result.spentToday / result.dailyAllowance : 0;
-  const rings = [
-    { k: 'money', frac: moneyLeft, color: p.fg, center: `${Math.round(moneyLeft * 100)}%`, label: 'Money left', value: formatINR(Math.max(0, Math.round(result.available))) },
-    { k: 'month', frac: monthLeft, color: p.icon, center: `${result.daysLeft}`, unit: 'days', label: 'Month left', value: `${result.daysLeft} of ${result.cycleDays} days` },
-    { k: 'today', frac: todayFrac, color: p.fg + 'A6', center: `${Math.round(Math.min(todayFrac, 9.99) * 100)}%`, label: 'Used today', value: `${formatINR(result.spentToday)} of ${formatINR(result.dailyAllowance)}` },
-  ];
-  const ink = { color: p.fg };
+  // The jar's rule: above the line is fine, within 5% of it is careful, below it is over pace.
+  // Today's own status can only make it stricter (spent past today's amount = over).
+  const slack = total * 0.05;
+  const pace: JarMood = ahead < -slack ? 'over' : ahead <= slack ? 'tight' : 'ok';
+  const rank = { ok: 0, tight: 1, over: 2, pay: 0 } as const;
+  const today: JarMood = result.status === 'over' ? 'over' : result.status === 'tight' ? 'tight' : 'ok';
+  const worst = rank[today] > rank[pace] ? today : pace;
+  const mood: JarMood = paidIn > 0 && worst !== 'over' ? 'pay' : worst;
+  const overToday = result.status === 'over';
+  const eyes: JarEyes = mood === 'pay' ? 'happy' : mood === 'over' ? 'worried' : quiet >= 3 ? 'sleepy' : quiet === 2 ? 'half' : mood === 'tight' ? 'look' : 'calm';
+  const tone = JarTone[mood];
+
+  const chip = mood === 'pay' ? 'Money in' : mood === 'over' ? (overToday ? 'Over today' : 'Over pace') : mood === 'tight' ? 'Careful' : 'On track';
+  const kicker = mood === 'pay' ? 'From now, about' : mood === 'over' ? 'Best to' : mood === 'tight' ? 'Keep it to' : 'You can spend';
+  const big = mood === 'over' ? 'Pause' : formatINR(round10(mood === 'pay' ? result.dailyAllowance : safeV));
+  const soft = mood === 'pay' ? 'a day.' : 'today.';
+
+  const where = ahead >= 50 ? `so you're ${formatINR(ahead)} ahead` : ahead <= -50 ? `so you're ${formatINR(-ahead)} behind` : "and you're right on it";
+  const after =
+    mood === 'pay' ? `${formatINR(paidIn)} came in, so the jar filled up again.`
+    : quiet >= 3 ? `Nothing logged for ${quiet} days. Add what you remember and the jar catches up.`
+    : mood === 'over' ? `Skip extras today and you get ${formatINR(result.tomorrowAllowance)} a day from tomorrow.`
+    : mood === 'tight' ? 'A light day today keeps the rest of the month easy.'
+    : null;
+
+  const low = round10(Math.max(0, result.safeToday) * 0.9);
+  const high = round10(Math.max(0, result.safeToday) * 1.1);
+  const range = mood === 'over' ? (result.safeToday > 0 ? `${formatINR(Math.round(result.safeToday))} left for today` : 'Nothing left for today')
+    : result.billsDue > 0 && result.safeToday < 50 ? `${formatINR(result.billsDue)} kept for bills`
+    : `${formatINR(low)} to ${formatINR(high)} is fine`;
+
+  const label = `${chip}. ${kicker} ${big} ${soft} ${formatINR(left)} left of ${formatINR(total)} this month, ${where.replace("so you're ", '')}. ${after ?? ''}`;
 
   return (
-    <Tap onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={`${pill}. ${over ? 'Over today by' : 'You can spend about'} ${amount} today. ${line}`} style={[styles.card, { backgroundColor: p.bg }]}>
-      <Orbits ink={p.fg} body={p.icon} />
-      <View style={styles.head}>
-        <Text style={[styles.kicker, ink]}>{over ? 'Over today by' : 'Today you can spend'}</Text>
-        <View style={[styles.pill, { backgroundColor: p.fg }]}>
-          <Ionicons name={status === 'ok' ? 'trending-up' : 'alert-circle'} size={12} color={p.bg} />
-          <Text style={[styles.pillText, { color: p.bg }]}>{pill}</Text>
-        </View>
-      </View>
-      {/* the range set like a price tag: a small rupee sign, the two numbers, a soft serif "to" between them */}
-      <View style={styles.figure}>
-        <Text style={[styles.rupee, ink, over && { color: Corpus.danger }]}>₹</Text>
-        <Text style={[styles.num, ink, over && { color: Corpus.danger }]} numberOfLines={1}>{(asRange ? formatINR(low) : formatINR(Math.round(Math.abs(safeV)))).replace('₹', '')}</Text>
-        {asRange && <Text style={[styles.to, ink]}>to</Text>}
-        {asRange && <Text style={[styles.num, ink]} numberOfLines={1}>{formatINR(high).replace('₹', '')}</Text>}
-      </View>
-      <Text style={[styles.voice, ink]}>{line}</Text>
-
-      <View style={styles.middle}>
-        {rings.map((r) => (
-          <View key={r.k} style={styles.ringCol} accessible accessibilityLabel={`${r.label}: ${r.value}`}>
-            <BezelRing frac={r.frac} t={t} color={r.color} track={p.fg + '17'} center={r.center} unit={r.unit} />
-            <Text style={[styles.ringLabel, ink]}>{r.label}</Text>
-            <Text style={[styles.ringSub, ink]} numberOfLines={1}>{r.value}</Text>
+    <Tap onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={label} accessibilityHint="Opens how today's amount is worked out" style={styles.card}>
+      <View style={styles.top}>
+        <JarMeter level={level} target={target} mood={mood} eyes={eyes} width={120} />
+        <View style={styles.side}>
+          <View style={[styles.chip, { backgroundColor: tone.chipBg }]}>
+            <Text style={[styles.chipText, { color: tone.chip }]}>{chip}</Text>
           </View>
-        ))}
-      </View>
-
-      <View style={[styles.foot, { borderTopColor: p.fg + '1F' }]}>
-        <View style={styles.pips}>
-          {pips.map((x, i) => (
-            <View key={i} style={[
-              styles.pip,
-              x === 'win' && { backgroundColor: p.fg },
-              x === 'over' && { backgroundColor: p.icon },
-              x === 'today' && [styles.pipToday, { backgroundColor: p.fg }],
-              x === 'ahead' && { backgroundColor: p.fg + '1F' },
-            ]} />
-          ))}
+          <Text style={styles.kicker}>{kicker}</Text>
+          <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{big}</Text>
+          <Text style={styles.soft}>{soft}</Text>
         </View>
-        <Text style={[styles.footText, ink]} numberOfLines={1}>
-          {result.billsDue > 0 ? `${formatINR(result.billsDue)} kept for bills` : `Day ${day} of ${result.cycleDays}`}
-        </Text>
+      </View>
+      <Text style={styles.line}>
+        The jar is this month's money. <Text style={styles.strong}>{formatINR(left)} left</Text> of {formatINR(total)}. The dashed line is where you'd be if you spent evenly, {where}.{after ? ` ${after}` : ''}
+      </Text>
+      <View style={styles.foot}>
+        <Text style={styles.footText} numberOfLines={1}>Day {day} of {result.cycleDays}</Text>
+        <Text style={styles.footText} numberOfLines={1}>{range}</Text>
+        <Text style={styles.how}>How it works</Text>
       </View>
     </Tap>
   );
