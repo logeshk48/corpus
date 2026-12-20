@@ -655,3 +655,7 @@ From friends testing the APK:
 - tap (light): a spend saved. success: money in (Add income, Got paid), a bill or EMI marked paid. nudge (warning): Save with no amount or no category. error: saving failed. tick (selection): tapping the jar, picking a day in This week.
 - The jar itself stays silent when its level or colour changes: the save already gave the tap, and a second buzz a second later feels like a mistake.
 - expo-haptics is native: it needs a new APK. With the fingerprint runtime, older APKs simply stop getting updates until they install the new one.
+
+## The jar explained where people look
+- "How it works" on the jar opens the existing sheet, which now starts with Reading the jar: one sentence on the dashed line and four small jars (On track, Careful, Over pace, Money in), each with a two-word reason.
+- The Today guide's first line now talks about the jar, not "the top card".

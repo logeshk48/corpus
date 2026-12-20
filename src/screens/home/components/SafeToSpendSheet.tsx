@@ -1,9 +1,34 @@
 import { Sheet } from '@/components/ui';
-import { Corpus, Font, tabular, Type } from '@/constants/theme';
+import JarMeter, { type JarEyes } from '@/components/fx/JarMeter';
+import { Corpus, Font, tabular, Type, type JarMood } from '@/constants/theme';
 import { formatINR } from '@/utils/format';
 import type { SafeToSpendResult } from '@/utils/safeToSpend';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
+
+// Reading the jar: the four moods side by side, so the colours and the dashed line mean something
+const MOODS: { mood: JarMood; eyes: JarEyes; level: number; target: number; name: string; text: string }[] = [
+  { mood: 'ok', eyes: 'calm', level: 0.62, target: 0.45, name: 'On track', text: 'Above the line' },
+  { mood: 'tight', eyes: 'look', level: 0.46, target: 0.45, name: 'Careful', text: 'On the line' },
+  { mood: 'over', eyes: 'worried', level: 0.22, target: 0.45, name: 'Over pace', text: 'Below the line' },
+  { mood: 'pay', eyes: 'happy', level: 0.95, target: 0.97, name: 'Money in', text: 'Just filled up' },
+];
+function JarLegend() {
+  return (
+    <View style={s.legend}>
+      <Text style={s.line}>The jar is this month's money. The dashed line is where it would be if you spent the same every day.</Text>
+      <View style={s.moods}>
+        {MOODS.map((m) => (
+          <View key={m.mood} style={s.mood} accessible accessibilityLabel={`${m.name}: ${m.text}`}>
+            <JarMeter level={m.level} target={m.target} mood={m.mood} eyes={m.eyes} width={48} />
+            <Text style={s.moodName}>{m.name}</Text>
+            <Text style={s.moodText}>{m.text}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 type Props = { visible: boolean; result: SafeToSpendResult; onClose: () => void };
 type Step = { label: string; value: number; icon: string; note?: string };
@@ -48,6 +73,7 @@ export default function SafeToSpendSheet({ visible, result, onClose }: Props) {
 
   return (
     <Sheet title="How today's number works" subtitle="Your money for the month, shared fairly across the days left" onClose={onClose}>
+      <JarLegend />
       {/* the cascade: start, each step taken out, what is left */}
       <View style={s.box}>
         <View style={s.stepRow}>
@@ -119,6 +145,11 @@ export default function SafeToSpendSheet({ visible, result, onClose }: Props) {
 }
 
 const s = StyleSheet.create({
+  legend: { backgroundColor: Corpus.bg, borderRadius: 18, padding: 14, gap: 12 },
+  moods: { flexDirection: 'row', justifyContent: 'space-between' },
+  mood: { flex: 1, alignItems: 'center', gap: 2 },
+  moodName: { fontSize: Type.small, fontFamily: Font.displayBold, color: Corpus.text, marginTop: 4 },
+  moodText: { fontSize: Type.caption, color: Corpus.textMuted, textAlign: 'center' },
   box: { backgroundColor: Corpus.bg, borderRadius: 18, padding: 14, gap: 10 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   icon: { width: 26, height: 26, borderRadius: 8, backgroundColor: Corpus.cardAlt, alignItems: 'center', justifyContent: 'center' },

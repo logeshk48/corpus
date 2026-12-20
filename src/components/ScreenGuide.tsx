@@ -12,7 +12,7 @@ type Line = { icon: keyof typeof Ionicons.glyphMap; text: string };
 // gone for good once they tap Got it (Settings can bring them all back).
 export const GUIDES: Record<string, { title: string; lines: Line[] }> = {
   today: { title: 'This is Today', lines: [
-    { icon: 'speedometer-outline', text: 'The top card is what you can spend today and still be fine for the month.' },
+    { icon: 'beaker-outline', text: 'The jar is this month\'s money. Above the dashed line you are fine, below it slow down. Next to it: what you can spend today.' },
     { icon: 'add-circle-outline', text: 'Add spend logs money going out in a few taps. Can I afford it? checks a purchase first.' },
     { icon: 'apps-outline', text: 'Your money and Bills and EMIs below show where your money sits and what is due. Tap any card for more.' },
   ] },
