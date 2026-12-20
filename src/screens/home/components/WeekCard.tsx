@@ -4,6 +4,7 @@ import type { Transaction } from '@/types/transaction';
 import { compactINR, formatINR } from '@/utils/format';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { haptic } from '@/utils/haptics';
 
 // Spending for each day of this week (Monday first), and last week up to the same day for comparison
 export function weekSpend(tx: Transaction[], now = new Date()) {
@@ -59,7 +60,7 @@ export default function WeekCard({ tx, onPress }: { tx: Transaction[]; onPress: 
           const on = i === pick;
           const h = v > 0 ? Math.max(4, Math.round((v / top) * 40)) : 0;
           return (
-            <Tap key={i} onPress={() => setPick(i)} scaleTo={0.94}
+            <Tap key={i} onPress={() => { if (i !== pick) haptic.tick(); setPick(i); }} scaleTo={0.94}
               style={[st.col, today && st.colToday, on && !today && st.colOn]}
               accessibilityRole="tab" accessibilityState={{ selected: on }}
               accessibilityLabel={`${NAMES[i]} ${w.dates[i].getDate()}${future ? ', still to come' : v > 0 ? `, ${formatINR(Math.round(v))}` : ', nothing spent'}`}>

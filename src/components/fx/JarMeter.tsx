@@ -4,6 +4,7 @@ import { useTween } from '@/hooks/useTween';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Pressable } from 'react-native';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
+import { haptic } from '@/utils/haptics';
 
 // The Today jar: the liquid is the money left this month, the dashed tick on the side is where it
 // would be if you spent evenly. Above the tick is fine, below it is a warning. The eyes say it again.
@@ -60,7 +61,7 @@ export default function JarMeter({ level, target, mood, eyes, width = 120 }: {
   const t = yOf(target);
 
   return (
-    <Pressable onPress={() => setBlink(true)} accessible={false} hitSlop={4} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Pressable onPress={() => { haptic.tick(); setBlink(true); }} accessible={false} hitSlop={4} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={width} height={h} viewBox="0 0 120 150">
         <Defs>
           <ClipPath id={`jm${id}`}><Rect x={10} y={24} width={100} height={120} rx={40} /></ClipPath>

@@ -24,6 +24,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { Button } from '@/components/ui';
 import StreamSheet from './components/StreamSheet';
 import { styles } from './IncomeStreamsScreen.styles';
+import { haptic } from '@/utils/haptics';
 
 // One income source: what it paid this month, month by month, and each payment.
 // Opened with id "new" (from the Add screen's source picker) it goes straight to the new-source sheet.
@@ -156,6 +157,7 @@ export default function StreamEditScreen() {
           onSave={async (amount, date, note, accountId) => {
             try {
               await logPaid(stream, amount, date, note, accountId);
+              haptic.success();
               setPaying(false);
               showToast({ message: `${formatINR(amount)} from ${stream.name} added`, celebrate: true });
             } catch (e) {

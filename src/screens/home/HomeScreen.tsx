@@ -80,6 +80,7 @@ import HeroCard from './components/HeroCard';
 import HomeHeader from './components/HomeHeader';
 import TransactionRow from './components/TransactionRow';
 import { styles } from './HomeScreen.styles';
+import { haptic } from '@/utils/haptics';
 
 const compactBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px) saturate(180%)' } as object) : null;
 
@@ -133,6 +134,7 @@ export default function HomeScreen() {
   const payBill = async (bill: Bill, amount: number, paidOn: Date) => {
     try {
       await logBillForThisMonth(bill, amount, new Date(), paidOn);
+      haptic.success();
       setPaying(null);
       showToast({ message: `${bill.name} ${formatINR(amount)} recorded`, actionLabel: 'Undo', onAction: () => undoBillPayment(bill) });
     } catch (e) {

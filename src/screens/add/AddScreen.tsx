@@ -39,6 +39,7 @@ import PasteSheet from './components/PasteSheet';
 import QuickChips, { type Chip as QuickChip } from './components/QuickChips';
 import TypeSwitch from './components/TypeSwitch';
 import type { TxType } from './components/TypeToggle';
+import { haptic } from '@/utils/haptics';
 
 // Accounts are hidden for now (code kept). Set true to bring the "Paid from" picker back.
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
@@ -149,8 +150,8 @@ export default function AddScreen() {
 
   const save = async () => {
     // Nudge to what is missing instead of a dead button
-    if (amt <= 0) { setShakeAmount((n) => n + 1); amountRef.current?.focus(); return; }
-    if (!category) { setShakeCat((n) => n + 1); return; }
+    if (amt <= 0) { haptic.nudge(); setShakeAmount((n) => n + 1); amountRef.current?.focus(); return; }
+    if (!category) { haptic.nudge(); setShakeCat((n) => n + 1); return; }
     setSaving(true);
     try {
       const id = await addTransaction({
@@ -161,7 +162,7 @@ export default function AddScreen() {
       });
       const label = findCategory(type, category)?.label ?? category;
       setSaved(true);
-      if (type === 'income') celebrate();
+      if (type === 'income') { celebrate(); haptic.success(); } else haptic.tap();
       showToast({ message: `Saved: ₹${amt.toLocaleString('en-IN')} ${type === 'income' ? 'in from' : 'on'} ${note.trim() || label}`, actionLabel: 'Undo', onAction: () => deleteTransaction(id) });
       setTimeout(() => {
         setSaved(false);
@@ -171,6 +172,7 @@ export default function AddScreen() {
       if (params.first) setTimeout(() => router.replace('/' as Href), 900); // first entry done → straight to Home
     } catch (e) {
       console.error('Save failed:', e);
+      haptic.error();
       showToast({ message: 'Could not save. Check your connection and try again.' });
     } finally {
       setSaving(false);

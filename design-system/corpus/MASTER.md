@@ -649,3 +649,9 @@ From friends testing the APK:
 - Today so far (TodaySoFar.tsx): a line from 6 am to midnight, one dot per spend at its time, size by amount (square root, 10 to 24 px), colour by category chip, a "now" mark that moves each minute, "₹X of ₹Y" against today's amount (red when past it). Labels only where there's room (44 px apart).
 - This week (WeekCard.tsx, rewritten): seven columns Monday first, short amount on top, a 40 px bar scaled to the week's biggest day, today outlined in amber, days to come faint. Header line compares with last week by the same day (green less, amber more). Tap a day to read it below.
 - PulseStrip (Spent today, This week, Next bill tiles) is off Today: the three things now have their own rows. File kept, unused.
+
+## Haptics (src/utils/haptics.ts)
+- Only for something you just did. Never on a timer, never while scrolling, nothing on web.
+- tap (light): a spend saved. success: money in (Add income, Got paid), a bill or EMI marked paid. nudge (warning): Save with no amount or no category. error: saving failed. tick (selection): tapping the jar, picking a day in This week.
+- The jar itself stays silent when its level or colour changes: the save already gave the tap, and a second buzz a second later feels like a mistake.
+- expo-haptics is native: it needs a new APK. With the fingerprint runtime, older APKs simply stop getting updates until they install the new one.

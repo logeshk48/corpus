@@ -56,6 +56,7 @@ import BillRow from './components/BillRow';
 import BillSheet, { BILL_TEMPLATES, type BillSheetMode } from './components/BillSheet';
 import PayBillSheet from './components/PayBillSheet';
 import { styles } from './BillsScreen.styles';
+import { haptic } from '@/utils/haptics';
 
 const shortDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -165,6 +166,7 @@ export default function BillsScreen() {
   const pay = async (bill: Bill, amount: number, paidOn: Date) => {
     try {
       await logBillForThisMonth(bill, amount, new Date(), paidOn);
+      haptic.success();
       setPaying(null);
       showToast({
         message: `${bill.name} paid, ${formatINR(amount)}`,

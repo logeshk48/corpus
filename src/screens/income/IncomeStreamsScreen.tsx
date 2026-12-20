@@ -26,6 +26,7 @@ import { useSettings } from '@/hooks/useSettings';
 import type { IncomeStream } from '@/types/incomeStream';
 import StreamSheet from './components/StreamSheet';
 import { styles } from './IncomeStreamsScreen.styles';
+import { haptic } from '@/utils/haptics';
 
 export default function IncomeStreamsScreen() {
   const router = useRouter();
@@ -204,6 +205,7 @@ export default function IncomeStreamsScreen() {
           onSave={async (amount, date, note, accountId) => {
             try {
               await logPaid(paying, amount, date, note, accountId);
+              haptic.success();
               setPaying(null);
               showToast({ message: `${formatINR(amount)} from ${paying.name} added`, celebrate: true });
             } catch (e) {

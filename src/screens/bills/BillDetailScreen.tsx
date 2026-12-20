@@ -43,6 +43,7 @@ import { addTransaction, deleteTransaction } from '@/services/transactions';
 import { endMonthFor, loanStatus } from '@/utils/loan';
 import type { Loan } from '@/types/bill';
 import { styles } from './BillDetailScreen.styles';
+import { haptic } from '@/utils/haptics';
 
 export default function BillDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -87,6 +88,7 @@ export default function BillDetailScreen() {
   const pay = async (b: Bill, amount: number, paidOn: Date) => {
     try {
       await logBillForThisMonth(b, amount, new Date(), paidOn);
+      haptic.success();
       setPaying(null);
       showToast({ message: `${b.name} ${formatINR(amount)} recorded`, actionLabel: 'Undo', onAction: () => undoBillPayment(b) });
     } catch (e) {
