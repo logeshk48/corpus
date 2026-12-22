@@ -1,3 +1,4 @@
+import type React from 'react';
 import { Corpus, Pastel } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/hooks/useSettings';
@@ -22,7 +23,7 @@ function displayNameFor(saved: string | undefined, email: string | null | undefi
   return 'there';
 }
 
-export default function HomeHeader({ streak = 0, loggedToday = true, ink }: { streak?: number; loggedToday?: boolean; ink?: string }) {
+export default function HomeHeader({ streak = 0, loggedToday = true, ink, right }: { streak?: number; loggedToday?: boolean; ink?: string; right?: React.ReactNode }) {
   const { user } = useAuth();
   const { settings } = useSettings();
   const name = displayNameFor(settings.displayName, user?.email);
@@ -52,7 +53,8 @@ export default function HomeHeader({ streak = 0, loggedToday = true, ink }: { st
           <Text style={[styles.name, ink ? { color: ink } : null]} accessibilityRole="header">Today</Text>
           <Text style={[styles.date, ink ? { color: ink, opacity: 0.7 } : null]}>{today}</Text>
         </View>
-        {streak >= 2 && (
+        {right}
+        {!right && streak >= 2 && (
           <View style={[styles.streak, !loggedToday && styles.streakDim]} accessibilityLabel={`${streak} day logging streak${loggedToday ? '' : ', log something today to keep it'}`}>
             <Ionicons name="flame" size={15} color={Pastel.peach.icon} />
             <Text style={styles.streakText}>{streak}-day streak</Text>

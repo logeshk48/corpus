@@ -659,3 +659,8 @@ From friends testing the APK:
 ## The jar explained where people look
 - "How it works" on the jar opens the existing sheet, which now starts with Reading the jar: one sentence on the dashed line and four small jars (On track, Careful, Over pace, Money in), each with a two-word reason.
 - The Today guide's first line now talks about the jar, not "the top card".
+
+## Tour pill moved into the header
+- Later (or tapping the dim area) tucks the tour into a lilac chip in the Today title row ("Getting started 4/10", "Tour done" at the end) instead of a pill floating over the Can I afford it? button. Tap it to open the pop-up again.
+- While the tour is active the chip takes the streak's place in that row; the streak comes back once the tour is closed.
+- JourneyPopup and TourChip share one small store (useTourTucked), so they always agree.

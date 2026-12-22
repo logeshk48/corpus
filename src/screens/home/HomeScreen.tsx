@@ -55,7 +55,7 @@ import { addTransactionNow, deleteTransaction, restoreTransaction, updateTransac
 import Shortcuts, { AccountSplit, MiniBars, PaceBar, TwoSide, type Shortcut } from './components/Shortcuts';
 import { compactINR } from '@/utils/format';
 import CatchUpCard from './components/CatchUpCard';
-import JourneyPopup from './components/JourneyPopup';
+import JourneyPopup, { TourChip } from './components/JourneyPopup';
 import { journeyState } from '@/utils/journey';
 import BillsCard, { type BillLine } from './components/BillsCard';
 import { dueThisMonth, isEmi, openDue, isFinished, isPaidThisMonth, isSkippedThisMonth, unpaidThisMonth } from '@/utils/bills';
@@ -592,7 +592,8 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
         showsVerticalScrollIndicator={false}
       >
-        <HomeHeader streak={streak.days} loggedToday={streak.loggedToday} ink={paper(moodColor).fg} />
+        <HomeHeader streak={streak.days} loggedToday={streak.loggedToday} ink={paper(moodColor).fg}
+          right={!loading && !yearLoading && !(journey.finished && journey.hidden) ? <TourChip done={journey.done} finished={journey.finished} current={journey.current} /> : undefined} />
         <HeroCard result={safe} days={spentByDay} paidIn={paidIn} loading={loading || jarsLoading} onPress={() => setShowSafe(true)} />
         {!loading && safe.status !== 'noData' && <TodaySoFar tx={todayTx} allowance={safe.dailyAllowance} onPress={() => router.push('/transactions' as Href)} />}
         <View style={styles.actions}>
