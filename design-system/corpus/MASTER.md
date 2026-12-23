@@ -664,3 +664,7 @@ From friends testing the APK:
 - Later (or tapping the dim area) tucks the tour into a lilac chip in the Today title row ("Getting started 4/10", "Tour done" at the end) instead of a pill floating over the Can I afford it? button. Tap it to open the pop-up again.
 - While the tour is active the chip takes the streak's place in that row; the streak comes back once the tour is closed.
 - JourneyPopup and TourChip share one small store (useTourTucked), so they always agree.
+
+## Add: the amount is the only required field
+- From the India usability research (#2: save in 3 taps, amount the only required field). Save is ready as soon as there's an amount. No category picked: it's saved as Other, and a line under the categories says so ("No category? It goes in Other. You can change it later from Recent.").
+- A typed note still guesses the category, and the usuals chips still fill amount and category in one tap.

@@ -66,7 +66,7 @@ export default function AddScreen() {
   const [saved, setSaved] = useState(false);
   const [noteFocus, setNoteFocus] = useState(false);
   const [shakeAmount, setShakeAmount] = useState(0);
-  const [shakeCat, setShakeCat] = useState(0);
+  const [shakeCat] = useState(0);
   // true once the person picks a category themselves; then we stop guessing
   const [categoryTouched, setCategoryTouched] = useState(false);
   useEffect(() => {
@@ -119,8 +119,7 @@ export default function AddScreen() {
   const autoGuessed = !categoryTouched && !!guess && category === guess.category;
   const categories = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
   const amt = Number(amount) || 0;
-  const isValid = amt > 0 && category !== null;
-
+  
   const handleTypeChange = (t: TxType) => { setType(t); setCategory(null); setCategoryTouched(false); setStreamId(NO_STREAM); };
   // picking a source also picks the account it's paid into (salary → HDFC), unless you chose one yourself
   const handleStreamChange = (id: string, stream?: IncomeStream) => {
@@ -151,16 +150,17 @@ export default function AddScreen() {
   const save = async () => {
     // Nudge to what is missing instead of a dead button
     if (amt <= 0) { haptic.nudge(); setShakeAmount((n) => n + 1); amountRef.current?.focus(); return; }
-    if (!category) { haptic.nudge(); setShakeCat((n) => n + 1); return; }
+    // the amount is the only thing you must give: no category means Other, fixable later from Recent
+    const cat = category ?? 'other';
     setSaving(true);
     try {
       const id = await addTransaction({
-        type, amount: amt, category, note: note.trim() || undefined,
+        type, amount: amt, category: cat, note: note.trim() || undefined,
         streamId: type === 'income' && streamId !== NO_STREAM ? streamId : undefined,
         accountId: accountId || undefined,
         date: withTimeOf(day, new Date()).toISOString(), // chosen day, current time
       });
-      const label = findCategory(type, category)?.label ?? category;
+      const label = findCategory(type, cat)?.label ?? cat;
       setSaved(true);
       if (type === 'income') { celebrate(); haptic.success(); } else haptic.tap();
       showToast({ message: `Saved: ₹${amt.toLocaleString('en-IN')} ${type === 'income' ? 'in from' : 'on'} ${note.trim() || label}`, actionLabel: 'Undo', onAction: () => deleteTransaction(id) });
@@ -192,8 +192,8 @@ export default function AddScreen() {
       <Text style={[s.pillText, on && { color: Corpus.onGold }]}>{label}</Text>
     </Pressable>
   );
-  const ready = amt > 0 && !!category;
-  const label = saved ? 'Saved' : amt <= 0 ? 'Enter an amount' : !category ? 'Pick a category' : `Save ₹${amt.toLocaleString('en-IN')}`;
+  const ready = amt > 0;
+  const label = saved ? 'Saved' : amt <= 0 ? 'Enter an amount' : `Save ₹${amt.toLocaleString('en-IN')}`;
 
   return (
     <View style={s.root}>
@@ -261,6 +261,9 @@ export default function AddScreen() {
           <CategoryRow categories={categories} selected={category} onSelect={pickCategory} shake={shakeCat} />
           {autoGuessed && note.trim() !== '' && (
             <Text style={[s.small, { textAlign: 'center' }]}>Picked {findCategory(type, guess!.category)?.label} {guess!.source === 'history' ? 'from your past entries' : 'from what you typed'}. Tap another to change it.</Text>
+          )}
+          {amt > 0 && !category && (
+            <Text style={[s.small, { textAlign: 'center' }]}>No category? It goes in Other. You can change it later from Recent.</Text>
           )}
           {type === 'income' && <StreamPicker value={streamId} onChange={handleStreamChange} />}
         </ScrollView>
