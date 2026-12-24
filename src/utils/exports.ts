@@ -28,8 +28,9 @@ export function transactionsCsv(tx: Transaction[], accounts: Account[], bills: B
       t.note ?? '',
       t.accountId ? acc.get(t.accountId) ?? '' : '',
       t.recurringId ? bill.get(t.recurringId) ?? 'Bill' : '',
+      t.excluded ? 'No' : 'Yes',
     ]);
-  return toCsv(['Date', 'Type', 'Category', 'Amount (₹)', 'Note', 'Account', 'Bill'], rows);
+  return toCsv(['Date', 'Type', 'Category', 'Amount (₹)', 'Note', 'Account', 'Bill', 'Counted in spending'], rows);
 }
 
 // For your CA / ITR capital gains section: one row per sale (FIFO cost)

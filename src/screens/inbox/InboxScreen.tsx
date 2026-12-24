@@ -104,7 +104,7 @@ export default function InboxScreen() {
   const { settings } = useSettings();
   const { showToast } = useToast();
   const { accounts } = useAccounts();
-  const { transactions: yearTx } = useTransactions('last12Months');
+  const { transactions: yearTx, all: yearAll } = useTransactions('last12Months');
   const [open, setOpen] = useState<string | null>(null);
   const [showSnoozed, setShowSnoozed] = useState(false);
   const now = new Date();
@@ -119,7 +119,7 @@ export default function InboxScreen() {
   const due30 = out.reduce((a, i) => a + (i.amount ?? 0), 0);
   const due7 = out.filter((i) => sod(i.when) - today <= 7 * DAY).reduce((a, i) => a + (i.amount ?? 0), 0);
   const collect = pay.filter((i) => i.flow === 'in').reduce((a, i) => a + (i.amount ?? 0), 0);
-  const have = accounts.length ? accountTotals(accountBalances(accounts, yearTx)).have : null;
+  const have = accounts.length ? accountTotals(accountBalances(accounts, yearAll)).have : null;
   // The first payment your money runs out on, if it does
   let run = 0;
   const shortAt = have === null ? undefined : out.find((i) => (run += i.amount ?? 0) > have);

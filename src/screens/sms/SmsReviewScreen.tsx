@@ -94,7 +94,7 @@ export default function SmsReviewScreen() {
   const router = useRouter();
   const { showToast } = useToast();
   const params = useLocalSearchParams<{ text?: string }>();
-  const { transactions: history } = useTransactions('last12Months');
+  const { all: history } = useTransactions('last12Months');
   const { accounts } = useAccounts();
   const [items, setItems] = useState<Item[]>([]);
   const [on, setOn] = useState(smsEnabled());

@@ -86,14 +86,14 @@ const compactBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px) satur
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { transactions, loading, error } = useTransactions('month');
+  const { transactions, all: monthAll, loading, error } = useTransactions('month');
   const { settings, loading: settingsLoading } = useSettings();
   const { streams: incomeStreams } = useIncomeStreams();
   const { vaults, total: jarsTotal, loading: jarsLoading, entries: jarEntries } = useVaults();
   const { ious } = useIous();
   const { accounts } = useAccounts();
   // balances come from check-ins; tagged entries since then (rare) still count
-  const accList = accountBalances(accounts, transactions);
+  const accList = accountBalances(accounts, monthAll); // balances see every entry, counted or not
   const accStale = accList.some((a) => verifiedAgo(a).stale);
   const iouTotals = totals(byPerson(ious));
   const repayNudge = chainNudges(ious)[0];
@@ -369,7 +369,7 @@ export default function HomeScreen() {
     .filter((t) => t.type === 'expense' && isInRange(t.date, todayRange))
     .reduce((sum, t) => sum + t.amount, 0);
 
-  const recent = transactions.slice(0, 5);
+  const recent = monthAll.slice(0, 5);
 
   const accHave = accountTotals(accList).have;
   const { assets, snapshots: nwSnaps } = useAssets();

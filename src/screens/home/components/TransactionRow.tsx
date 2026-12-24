@@ -29,7 +29,7 @@ export default function TransactionRow({ tx, onPress, withDay }: TransactionRowP
       <IconChip icon={cat?.icon ?? 'ellipsis-horizontal'} color={CategoryChip[tx.category] ?? Chip.gray} />
       <View style={styles.middle}>
         <Text style={styles.note} numberOfLines={1}>{tx.note ?? cat?.label ?? 'Transaction'}</Text>
-        <Text style={styles.meta}>{tx.note ? `${cat?.label ?? ''}, ${when}` : when}</Text>
+        <Text style={styles.meta}>{tx.note ? `${cat?.label ?? ''}, ${when}` : when}{tx.excluded ? ', not counted' : ''}</Text>
       </View>
       <Text style={[styles.amount, isIncome && styles.amountIncome]}>
         {isIncome ? '+' : '−'}₹{tx.amount.toLocaleString('en-IN')}

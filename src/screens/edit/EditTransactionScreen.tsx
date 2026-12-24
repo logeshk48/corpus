@@ -1,4 +1,4 @@
-import { Button, Screen, Segmented } from '@/components/ui';
+import { Button, Screen, Segmented, Toggle } from '@/components/ui';
 import { askWeb } from '@/services/confirm';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/constants/categories';
 import { Corpus } from '@/constants/theme';
@@ -52,6 +52,7 @@ export default function EditTransactionScreen() {
   const [day, setDay] = useState(() => new Date());
   const [streamId, setStreamId] = useState(NO_STREAM);
   const [accountId, setAccountId] = useState(NO_ACCOUNT);
+  const [excluded, setExcluded] = useState(false);
   const { accounts } = useAccounts();
   const [busy, setBusy] = useState(false);
   const [original, setOriginal] = useState<Transaction | null>(null); // for Undo
@@ -75,6 +76,7 @@ export default function EditTransactionScreen() {
         setNote(tx.note ?? '');
         setStreamId(tx.streamId ?? NO_STREAM);
         setAccountId(tx.accountId ?? NO_ACCOUNT);
+        setExcluded(!!tx.excluded);
         setDay(new Date(tx.date));
       })
       .catch((e) => {
@@ -123,6 +125,7 @@ export default function EditTransactionScreen() {
         streamId: type === 'income' && streamId !== NO_STREAM ? streamId : undefined,
         accountId: accountId || undefined,
         date: day.toISOString(), // stepper keeps the original time of day
+        excluded: type === 'expense' && excluded ? true : undefined, // off → field removed
       });
       goBack();
       showToast({ message: 'Changes saved' });
@@ -196,6 +199,12 @@ export default function EditTransactionScreen() {
               <Text style={form.blockTitle}>{type === 'expense' ? 'Paid from' : 'Received in'}</Text>
               <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} />
             </View>
+          )}
+
+          {type === 'expense' && (
+            <Toggle icon="eye-off" title="Don't count this in spending"
+              hint="For a one-off paid from savings, like a laptop or a wedding gift. Your account balance still goes down, but the jar, budgets and Insights leave it out."
+              value={excluded} onChange={setExcluded} />
           )}
 
           <View style={{ gap: 8 }}>

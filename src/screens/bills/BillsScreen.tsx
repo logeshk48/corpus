@@ -88,7 +88,7 @@ export default function BillsScreen() {
   const { showToast } = useToast();
   const { bills, loading } = useBills();
   const { ious } = useIous();
-  const { transactions: yearTx } = useTransactions('last12Months');
+  const { transactions: yearTx, all: yearAll } = useTransactions('last12Months');
   const [mode, setMode] = useState<BillSheetMode>(null);
   const [paying, setPaying] = useState<Bill | null>(null);
   const [addingCard, setAddingCard] = useState(false);
@@ -192,7 +192,7 @@ export default function BillsScreen() {
 
   // ── Cash context: can you cover what's coming? ──
   const { accounts } = useAccounts();
-  const have = accounts.length ? accountTotals(accountBalances(accounts, yearTx)).have : null;
+  const have = accounts.length ? accountTotals(accountBalances(accounts, yearAll)).have : null;
   const week = upcomingBills(bills, 7).filter(({ bill }) => dueThisMonth(bill) && !isPaidThisMonth(bill));
   const weekTotal = week.reduce((s, x) => s + x.bill.amount, 0);
   const short = have !== null && weekTotal > have;
@@ -229,7 +229,7 @@ export default function BillsScreen() {
   const otherRows = others.filter(live).sort((x, y) => rank(x) - rank(y));
 
   // credit card dues and money you borrowed from people, next to the bills
-  const cardDues = accountBalances(accounts, yearTx).filter((a) => a.type === 'credit' && a.balance > 0);
+  const cardDues = accountBalances(accounts, yearAll).filter((a) => a.type === 'credit' && a.balance > 0);
   const cardTotal = cardDues.reduce((t2, a) => t2 + a.balance, 0);
   const borrowed = byPerson(ious).filter((p) => p.open.length > 0 && p.net < 0);
   const borrowedTotal = borrowed.reduce((t2, p) => t2 - p.net, 0);

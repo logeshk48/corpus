@@ -42,7 +42,7 @@ export default function SettingsScreen() {
   const mode = MODES.find((m) => m.value === (settings.notifyMode ?? 'all'))!.label;
   const toggleSms = async () => { if (!smsOn) setSmsOn(await enableSms()); else { disableSms(); setSmsOn(false); } };
   const hide = !!settings.hideAmounts;
-  const { transactions: tx } = useTransactions('last12Months');
+  const { all: tx } = useTransactions('last12Months');
   const streak = loggingStreak(tx);
   const created = user?.metadata?.creationTime ? new Date(user.metadata.creationTime) : null;
   // entries come from the last 12 months, so say so once the account is older than that

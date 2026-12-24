@@ -15,10 +15,10 @@ export function useInbox() {
   const { bills } = useBills();
   const { investments } = useInvestments();
   const { settings } = useSettings();
-  const { transactions } = useTransactions('month');
+  const { transactions, all: monthAll } = useTransactions('month');
   return useMemo(() => {
-    const all = buildInbox({ ious, accounts: accountBalances(accounts, transactions), bills, investments, settings, monthTx: transactions });
+    const all = buildInbox({ ious, accounts: accountBalances(accounts, monthAll), bills, investments, settings, monthTx: transactions });
     const { shown, snoozed } = applyMarks(all, settings.inbox);
     return { items: shown, snoozed, bills, attention: needsAttention(shown) };
-  }, [ious, accounts, bills, investments, settings, transactions]);
+  }, [ious, accounts, bills, investments, settings, transactions, monthAll]);
 }

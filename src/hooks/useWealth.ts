@@ -16,7 +16,7 @@ import { useMemo } from 'react';
 // Everything the wealth screens need, in one place
 export function useWealth() {
   const { accounts, loading: aL } = useAccounts();
-  const { transactions: tx, loading: tL } = useTransactions('last12Months');
+  const { transactions: tx, all: txAll, loading: tL } = useTransactions('last12Months');
   const { ious } = useIous();
   const { bills } = useBills();
   const { assets, snapshots, loading: asL } = useAssets();
@@ -25,11 +25,11 @@ export function useWealth() {
   const { streams } = useIncomeStreams();
   const { settings } = useSettings();
   return useMemo(() => {
-    const accList = accountBalances(accounts, tx);
+    const accList = accountBalances(accounts, txAll);
     const input = { accounts: accList, ious, bills, assets, investments, goldRate: gold.rate ? { rate: gold.rate, mode: gold.mode } : null };
     const items = netWorthItems(input);
     const totals = netWorthTotals(items);
     const inputs = scoreInputs({ tx, investments, ious, bills, items, totals, cardDues: accountTotals(accList).cardDues, hasAccounts: accounts.length > 0, streams, protection: settings.protection });
     return { score: wealthScore(inputs), inputs, items, totals, nwInput: input, snapshots, tx, investments, ious, bills, accounts: accList, loading: aL || tL || asL || iL };
-  }, [accounts, tx, ious, bills, assets, investments, gold.rate, gold.mode, snapshots, aL, tL, asL, iL, streams, settings.protection]);
+  }, [accounts, tx, txAll, ious, bills, assets, investments, gold.rate, gold.mode, snapshots, aL, tL, asL, iL, streams, settings.protection]);
 }

@@ -51,7 +51,7 @@ export default function MoneyNotifier() {
   const { ious, loading } = useIous();
   const { accounts } = useAccounts();
   const { settings } = useSettings();
-  const { transactions } = useTransactions('month');
+  const { transactions, all: monthAll } = useTransactions('month');
   const { transactions: weekTx } = useTransactions('last12Months');
   const { investments } = useInvestments();
   const { bills } = useBills();
@@ -155,7 +155,7 @@ export default function MoneyNotifier() {
           const now = new Date();
           let at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10);
           if (at <= now) at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10);
-          for (const l of lowBalanceItems(accountBalances(accounts, transactions), bills)) plan.push({ id: l.id.replace(/:\d{4}-\d{2}-\d{2}$/, `:${at.toISOString().slice(0, 10)}`), date: at, title: l.title, body: l.body });
+          for (const l of lowBalanceItems(accountBalances(accounts, monthAll), bills)) plan.push({ id: l.id.replace(/:\d{4}-\d{2}-\d{2}$/, `:${at.toISOString().slice(0, 10)}`), date: at, title: l.title, body: l.body });
           // Overspent today: 8 PM
           const over = overspentToday(safe);
           const eight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20);
@@ -264,7 +264,7 @@ export default function MoneyNotifier() {
       }
     }, 1500); // wait for edits to settle
     return () => clearTimeout(timer);
-  }, [ious, accounts, bills, weekTx.length, safe?.spentToday, settings.inbox, settings.notifyMode, settings.quietHours, settings.briefingHour, inbox.items.length, safe?.safeToday, settings.debtPlan, settings.cycleStartDay, loading, settings.notify, settings.monthlyBudget, transactions, investments.map((h) => `${h.id}${h.sip?.day}${h.sip?.active}${h.sipLog?.length}`).join()]);
+  }, [ious, accounts, bills, weekTx.length, safe?.spentToday, settings.inbox, settings.notifyMode, settings.quietHours, settings.briefingHour, inbox.items.length, safe?.safeToday, settings.debtPlan, settings.cycleStartDay, loading, settings.notify, settings.monthlyBudget, transactions, monthAll, investments.map((h) => `${h.id}${h.sip?.day}${h.sip?.active}${h.sipLog?.length}`).join()]);
 
   return null;
 }

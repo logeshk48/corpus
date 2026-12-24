@@ -44,9 +44,9 @@ export default function ReportsScreen() {
   const { all: allAccounts, accounts } = useAccounts();
   const { bills } = useBills();
   const realized = useRealized();
-  const { transactions: last12 } = useTransactions('last12Months');
+  const { transactions: last12, all: last12All } = useTransactions('last12Months');
   const health = useMemo(
-    () => dataHealth({ tx: last12, accounts: accountBalances(accounts, last12), investments, dismissed: settings.dismissedInsights ?? [] }),
+    () => dataHealth({ tx: last12All, accounts: accountBalances(accounts, last12All), investments, dismissed: settings.dismissedInsights ?? [] }),
     [last12, accounts, investments, settings.dismissedInsights]
   );
 
@@ -58,7 +58,8 @@ export default function ReportsScreen() {
     return () => { alive = false; };
   }, [kind, year]);
 
-  const r = useMemo(() => (tx ? yearReport(tx, investments, kind, year) : null), [tx, investments, kind, year]);
+  // the report counts spending like the rest of the app ("Don't count this" left out); the CSV below has every entry
+  const r = useMemo(() => (tx ? yearReport(tx.filter((t) => !t.excluded), investments, kind, year) : null), [tx, investments, kind, year]);
   const isNow = year === currentYear(kind);
   const label = yearLabel(kind, year);
   const nw = useMemo(() => {
@@ -192,7 +193,7 @@ export default function ReportsScreen() {
 
       {r && (
         <Group title="Export for Excel or Sheets">
-          <GroupRow icon="list" color={Chip.blue} title={`All entries, ${label}`} subtitle={`${r.count} entries with category, note and account`} onPress={() => exportIt(file('entries'), transactionsCsv(tx ?? [], allAccounts, bills), r.count)} chevron={false} right={<Text style={styles.csv}>CSV</Text>} />
+          <GroupRow icon="list" color={Chip.blue} title={`All entries, ${label}`} subtitle={`${tx?.length ?? r.count} entries with category, note and account`} onPress={() => exportIt(file('entries'), transactionsCsv(tx ?? [], allAccounts, bills), tx?.length ?? r.count)} chevron={false} right={<Text style={styles.csv}>CSV</Text>} />
           <GroupRow icon="trending-up" color={Chip.indigo} title="Capital gains for your CA" subtitle={`${sales.length} sale${sales.length === 1 ? '' : 's'}, short and long-term, FIFO cost`} onPress={() => exportIt(file('capital-gains'), capitalGainsCsv(sales), sales.length)} chevron={false} right={<Text style={styles.csv}>CSV</Text>} />
           <GroupRow icon="pie-chart" color={Chip.purple} title="Holdings today" subtitle={`${investments.length} investment${investments.length === 1 ? '' : 's'} with value, gain and XIRR`} onPress={() => exportIt(`corpus-holdings-${new Date().toISOString().slice(0, 10)}.csv`, holdingsCsv(investments), investments.length)} chevron={false} right={<Text style={styles.csv}>CSV</Text>} />
         </Group>

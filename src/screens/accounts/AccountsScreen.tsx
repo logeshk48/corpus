@@ -49,7 +49,7 @@ export default function AccountsScreen() {
   const { showToast } = useToast();
   const { accounts, loading } = useAccounts();
   const { settings } = useSettings();
-  const { transactions } = useTransactions('last12Months');
+  const { transactions, all: allTx } = useTransactions('last12Months');
   const { ious } = useIous();
   const { bills } = useBills();
   const [sheet, setSheet] = useState<{ editing?: AccountBalance; type?: 'credit' } | null>(null);
@@ -58,11 +58,11 @@ export default function AccountsScreen() {
   const [pick, setPick] = useState<number | null>(null);
   const t = useEntrance(700, loading);
   const c = useEntrance(900, `${loading}-${range}`);
-  const haveV = useTween(loading ? 0 : accountTotals(accountBalances(accounts, transactions)).have);
+  const haveV = useTween(loading ? 0 : accountTotals(accountBalances(accounts, allTx)).have);
 
   const ct = settings.checkinTotals ?? [];
-  const recon = useMemo(() => (ct.length >= 2 ? reconcile(ct[ct.length - 2], ct[ct.length - 1], transactions, ious) : null), [ct, transactions, ious]);
-  const list = useMemo(() => accountBalances(accounts, transactions), [accounts, transactions]);
+  const recon = useMemo(() => (ct.length >= 2 ? reconcile(ct[ct.length - 2], ct[ct.length - 1], allTx, ious) : null), [ct, allTx, ious]);
+  const list = useMemo(() => accountBalances(accounts, allTx), [accounts, allTx]);
   const totals = accountTotals(list);
   const payday = useMemo(() => detectPayday(transactions), [transactions]);
   const health = useMemo(() => moneyHealth(totals.have, totals.cardDues, bills, transactions), [totals.have, totals.cardDues, bills, transactions]);

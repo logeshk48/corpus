@@ -668,3 +668,9 @@ From friends testing the APK:
 ## Add: the amount is the only required field
 - From the India usability research (#2: save in 3 taps, amount the only required field). Save is ready as soon as there's an amount. No category picked: it's saved as Other, and a line under the categories says so ("No category? It goes in Other. You can change it later from Recent.").
 - A typed note still guesses the category, and the usuals chips still fill amount and category in one tap.
+
+## Don't count this (research #4)
+- Edit an expense, turn on "Don't count this in spending". For a one-off paid from savings (a laptop, a wedding gift).
+- It still moves the account balance. The jar, budgets, Insights, This week, Today so far, reports and challenges leave it out.
+- How: `useTransactions` returns `transactions` (counted only, the default every total already uses) and `all` (every entry). `all` is used only where each entry must be seen: the Transactions list, Recent on Today, account balances (Today, Accounts, Bills, Inbox, Net worth, wealth score, low-balance reminders), duplicate checks (SMS review, data health), the CSV export (new column "Counted in spending") and the Settings entry count.
+- Rows show ", not counted" after the time. The Transactions list's day and year totals skip them.

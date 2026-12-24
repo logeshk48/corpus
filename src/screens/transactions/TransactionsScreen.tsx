@@ -30,7 +30,7 @@ function matchesSearch(tx: Transaction, q: string): boolean {
 
 export default function TransactionsScreen() {
   const router = useRouter();
-  const { transactions, loading, error } = useTransactions('year');
+  const { all: transactions, loading, error } = useTransactions('year'); // the list shows every entry, counted or not
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
 
@@ -43,11 +43,12 @@ export default function TransactionsScreen() {
   const visible = transactions
     .filter((t) => filter === 'all' || t.type === filter)
     .filter((t) => matchesSearch(t, q));
-  const total = visible.reduce((sum, t) => sum + t.amount, 0);
+  // totals leave out entries marked "Don't count this"; the list still shows them
+  const total = visible.filter((t) => !t.excluded).reduce((sum, t) => sum + t.amount, 0);
   const sections = groupByDay(visible);
   // "₹620 spent · +₹16,500" — the day's money in and out, shown beside the date
   const dayTotal = (txs: typeof visible) => {
-    const out = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const out = txs.filter((t) => t.type === 'expense' && !t.excluded).reduce((s, t) => s + t.amount, 0);
     const inc = txs.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
     return [out ? `${formatINR(out)} spent` : '', inc ? `+${formatINR(inc)}` : ''].filter(Boolean).join(', ');
   };

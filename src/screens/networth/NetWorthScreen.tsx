@@ -63,7 +63,7 @@ export default function NetWorthScreen() {
   const router = useRouter();
   const { showToast } = useToast();
   const { accounts, loading: aLoading } = useAccounts();
-  const { transactions } = useTransactions('last12Months');
+  const { transactions, all: allTx } = useTransactions('last12Months');
   const { ious } = useIous();
   const { bills } = useBills();
   const { total: jarsTotal } = useVaults();
@@ -75,7 +75,7 @@ export default function NetWorthScreen() {
   const [goldRate, setGoldRate] = useState<string | null>(null);
 
   const input = useMemo(
-    () => ({ accounts: accountBalances(accounts, transactions), ious, bills, assets, investments, goldRate: gold.rate ? { rate: gold.rate, mode: gold.mode } : null }),
+    () => ({ accounts: accountBalances(accounts, allTx), ious, bills, assets, investments, goldRate: gold.rate ? { rate: gold.rate, mode: gold.mode } : null }),
     [accounts, transactions, ious, bills, assets, investments, gold.rate, gold.mode]
   );
   const items = useMemo(() => netWorthItems(input), [input]);
