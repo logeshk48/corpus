@@ -1,6 +1,8 @@
 import { Corpus, Radius, Space, Type } from '@/constants/theme';
 import { formatINR } from '@/utils/format';
-import type { MonthReport } from '@/utils/monthReport';
+import { monthShareText, type MonthReport } from '@/utils/monthReport';
+import { shareText } from '@/utils/shareText';
+import { useToast } from '@/context/ToastContext';
 import type { PlanItem } from '@/utils/monthPlan';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +17,7 @@ export default function MonthReportCard({ r, verdict, plan, onAct, onOpen, onYea
   onOpen: () => void; onYear: () => void; onWrapped: () => void; onClose: () => void;
 }) {
   const [done, setDone] = useState<string[]>([]);
+  const { showToast } = useToast();
   const pct = (x: number) => `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}%`;
   const lines: { text: string; color?: string }[] = [];
   if (r.spentChange != null && Math.abs(r.spentChange) >= 0.05) lines.push({ text: `Spent ${pct(r.spentChange)} vs ${formatINR(Math.round(r.prevSpent))} the month before`, color: r.spentChange > 0 ? Corpus.warning : Corpus.income });
@@ -82,6 +85,7 @@ export default function MonthReportCard({ r, verdict, plan, onAct, onOpen, onYea
       <View style={{ flexDirection: 'row', gap: 16 }}>
         <Text style={st.link} onPress={onOpen}>See {r.name}</Text>
         <Text style={st.link} onPress={onYear}>Year report</Text>
+        <Text style={st.link} onPress={() => shareText(monthShareText(r), (m) => showToast({ message: m }))} accessibilityRole="button" accessibilityHint="Sends a short summary of the month to someone you choose">Share with family</Text>
       </View>
     </View>
   );

@@ -57,6 +57,21 @@ export function monthReport(p: {
 }
 export type MonthReport = ReturnType<typeof monthReport>;
 
+// The month as a short message for someone you keep yourself accountable to (a partner, a parent).
+// Research #21: showing someone your month is the one thing people credit with making a budget stick.
+// Plain words, no app link, nothing about accounts or balances.
+export function monthShareText(r: MonthReport) {
+  const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;
+  const lines = [`My ${r.name} money`];
+  if (r.income) lines.push(`Came in: ${formatINR(Math.round(r.income))}`);
+  lines.push(`Spent: ${formatINR(Math.round(r.spent))}${r.spentChange != null && Math.abs(r.spentChange) >= 0.05 ? `, ${pct(r.spentChange)} ${r.spentChange > 0 ? 'more' : 'less'} than the month before` : ''}`);
+  if (r.income) lines.push(r.saved >= 0 ? `Saved: ${formatINR(Math.round(r.saved))}${r.rate != null ? ` (${pct(r.rate)} of what came in)` : ''}` : `Spent ${formatINR(Math.round(-r.saved))} more than came in`);
+  if (r.top) lines.push(`Most went to: ${r.top.label}, ${formatINR(Math.round(r.top.amount))}`);
+  if (r.overBudget != null) lines.push(r.overBudget > 0 ? `${formatINR(Math.round(r.overBudget))} over my budget` : 'Stayed within my budget');
+  if (r.invested > 0) lines.push(`Invested: ${formatINR(Math.round(r.invested))}`);
+  return lines.join('\n');
+}
+
 export function monthSummaryText(r: MonthReport) {
   const parts: string[] = [];
   if (r.income) parts.push(`saved ${formatINR(Math.round(r.saved))}${r.rate != null ? ` (${Math.round(r.rate * 100)}%)` : ''}`);

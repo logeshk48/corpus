@@ -674,3 +674,8 @@ From friends testing the APK:
 - It still moves the account balance. The jar, budgets, Insights, This week, Today so far, reports and challenges leave it out.
 - How: `useTransactions` returns `transactions` (counted only, the default every total already uses) and `all` (every entry). `all` is used only where each entry must be seen: the Transactions list, Recent on Today, account balances (Today, Accounts, Bills, Inbox, Net worth, wealth score, low-balance reminders), duplicate checks (SMS review, data health), the CSV export (new column "Counted in spending") and the Settings entry count.
 - Rows show ", not counted" after the time. The Transactions list's day and year totals skip them.
+
+## Share with family (research #21)
+- "Share {Month} with family" at the end of Insights' Overview tab, and a "Share with family" link on the month report card (first week of a month).
+- Sends a short plain message: came in, spent (and change vs the month before), saved and the share of income, where most went, budget kept or not, invested. No app link, no balances or account names.
+- Phone: the share sheet (WhatsApp, SMS). Browser: the share sheet where there is one, else copied. Shared helper: src/utils/shareText.ts.

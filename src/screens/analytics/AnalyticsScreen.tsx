@@ -19,6 +19,9 @@ import {
   monthLabel, monthlyTrend, monthTotals, shiftMonth, topExpenses, ym,
 } from '@/utils/analytics';
 import { formatINR } from '@/utils/format';
+import { monthName, monthReport, monthShareText } from '@/utils/monthReport';
+import { shareText } from '@/utils/shareText';
+import { useToast } from '@/context/ToastContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -64,6 +67,8 @@ export default function AnalyticsScreen() {
   const [dailyView, setDailyView] = useState<'bars' | 'calendar'>('bars');
   type Tab = 'overview' | 'spending' | 'income' | 'trends';
   const [tab, setTab] = useState<Tab>('overview');
+  const { showToast } = useToast();
+  const shareMonth = () => shareText(monthShareText(monthReport({ tx: transactions, investments: [], month, budget: settings.monthlyBudget })), (m) => showToast({ message: m }));
   const pills = useRef<ScrollView>(null);
   const current = ym(new Date());
   const params = useLocalSearchParams<{ month?: string }>();
@@ -286,6 +291,13 @@ export default function AnalyticsScreen() {
           {(empty ? Children.toArray(sections).filter(isValidElement).filter((el) => String(el.key).includes('trend')) : shown).map((el, i) => (
             <Animated.View key={`${month}-${tab}-${el.key}`} entering={FadeInDown.delay(60 + i * 60).duration(300)}>{el}</Animated.View>
           ))}
+          {/* the month as a short message for a partner or parent: showing someone is what keeps a budget going */}
+          {!empty && tab === 'overview' && (
+            <Tap onPress={shareMonth} scaleTo={0.98} style={s.share} accessibilityRole="button" accessibilityHint="Sends a short summary of the month to someone you choose">
+              <Ionicons name="share-social-outline" size={18} color={Corpus.text} />
+              <Text style={s.shareText}>Share {monthName(month)} with family</Text>
+            </Tap>
+          )}
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -293,6 +305,8 @@ export default function AnalyticsScreen() {
 }
 
 const s = StyleSheet.create({
+  share: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: Corpus.border, backgroundColor: Corpus.card },
+  shareText: { fontSize: Type.label, fontFamily: Font.display, color: Corpus.text },
   root: { flex: 1, backgroundColor: Corpus.bg },
   aura: { position: 'absolute', top: 0, left: 0, right: 0, height: 440 },
   content: { paddingHorizontal: 16, paddingTop: 6, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center' },
